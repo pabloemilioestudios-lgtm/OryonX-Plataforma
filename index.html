@@ -13,9 +13,10 @@
         :root {
             --bg-cream: #f4efe8;
             --bg-cream-deep: #e8dfd2;
+            --surface: #ffffff;
             --navy: #0e1a36;
             --copper: #c6927c;
-            --text-muted: #5d6474;
+            --text-muted: #5b6373;
             --border-soft: #ddd2c3;
             --success: #15803d;
             --danger: #b91c1c;
@@ -37,10 +38,10 @@
         }
 
         .topbar {
-            background: rgba(246, 242, 236, 0.94);
+            background: rgba(248, 245, 240, 0.94);
             backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border-soft);
-            padding: 0.8rem 1.75rem;
+            padding: 0.85rem 1.75rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -54,19 +55,19 @@
         .brand-box {
             display: flex;
             align-items: center;
-            gap: 0.7rem;
+            gap: 0.75rem;
         }
 
         .brand-box img {
-            height: 44px;
-            width: 44px;
+            height: 42px;
+            width: 42px;
             border-radius: 10px;
             object-fit: cover;
         }
 
         .brand-title {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 1.5rem;
+            font-size: 1.55rem;
             font-weight: 700;
             letter-spacing: 2px;
             color: var(--navy);
@@ -101,7 +102,7 @@
 
         .nav-tab.active {
             background: var(--navy);
-            color: #f6f2ec;
+            color: #f8f5f0;
             border-color: var(--navy);
         }
 
@@ -154,7 +155,7 @@
 
         .input-field, .select-field {
             width: 100%;
-            background: #ffffff;
+            background: var(--surface);
             border: 1px solid #d4c8b8;
             color: var(--navy);
             padding: 0.7rem 0.95rem;
@@ -179,7 +180,7 @@
 
         .btn-navy {
             background: var(--navy);
-            color: #f6f2ec;
+            color: #f8f5f0;
         }
 
         .btn-navy:hover {
@@ -187,7 +188,7 @@
         }
 
         .btn-outline {
-            background: #ffffff;
+            background: var(--surface);
             color: var(--navy);
             border: 1px solid #cfc2b1;
         }
@@ -229,105 +230,152 @@
             padding: 0.5rem 0 1.5rem;
         }
 
-        /* Tarjeta exactamente igual a tu imagen de referencia (carnet-referencia.png) */
         .oryonx-pass {
             position: relative;
             width: 100%;
-            max-width: 680px;
+            max-width: 660px;
             aspect-ratio: 1.586 / 1;
-            border-radius: 26px;
-            box-shadow: 0 24px 48px rgba(14, 26, 54, 0.18);
+            background: linear-gradient(145deg, #fbf8f3 0%, #f3ede4 58%, #e9dfd1 100%);
+            border-radius: 24px;
+            border: 1px solid #dfd3c3;
+            box-shadow: 0 24px 48px rgba(14, 26, 54, 0.15);
             overflow: hidden;
-            background-color: #f4efe8;
-            background-image: url('assets/carnet-referencia.png');
-            background-size: 133.5% auto;
-            background-position: 50% 49.5%;
-            background-repeat: no-repeat;
-        }
-
-        /* QR dinámico superpuesto exactamente sobre la posición del QR de la tarjeta */
-        .pass-qr-slot {
-            position: absolute;
-            top: 9.2%;
-            right: 6.3%;
-            width: 18.8%;
-            aspect-ratio: 1 / 1;
-            background: #f5f1eb;
-            padding: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 2;
-        }
-
-        .pass-qr-slot img,
-        .pass-qr-slot canvas {
-            width: 100% !important;
-            height: 100% !important;
-            display: block;
-        }
-
-        /* Datos del titular abajo a la izquierda */
-        .pass-holder-block {
-            position: absolute;
-            bottom: 8.5%;
-            left: 6.5%;
+            padding: 5.5% 6.2%;
             display: flex;
             flex-direction: column;
-            gap: 0.15rem;
+            justify-content: space-between;
+        }
+
+        .oryonx-pass::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--navy) 0%, var(--copper) 65%, var(--navy) 100%);
+            z-index: 3;
+        }
+
+        .pass-watermark {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .pass-watermark img {
+            width: 44%;
+            height: auto;
+            object-fit: contain;
+            opacity: 0.22;
+        }
+
+        .pass-top-row {
+            position: relative;
             z-index: 2;
-            max-width: 55%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .pass-brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        .pass-logo-img {
+            width: clamp(44px, 8.5vw, 68px);
+            height: clamp(44px, 8.5vw, 68px);
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid rgba(14, 26, 54, 0.12);
+            background: #ffffff;
+        }
+
+        .pass-brand-meta {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pass-brand-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1rem, 2.2vw, 1.45rem);
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            color: var(--navy);
+            line-height: 1.05;
+        }
+
+        .pass-brand-sub {
+            font-size: clamp(0.58rem, 1.05vw, 0.72rem);
+            font-weight: 600;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            color: var(--copper);
+            margin-top: 2px;
+        }
+
+        .pass-qr-box {
+            background: #ffffff;
+            padding: 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(14, 26, 54, 0.16);
+            box-shadow: 0 6px 16px rgba(14, 26, 54, 0.08);
+        }
+
+        .pass-bottom-row {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1rem;
+        }
+
+        .pass-holder-block {
+            display: flex;
+            flex-direction: column;
+            gap: 0.18rem;
         }
 
         .pass-holder-name {
             font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(0.95rem, 2.2vw, 1.38rem);
-            font-weight: 600;
+            font-size: clamp(1.05rem, 2.5vw, 1.6rem);
+            font-weight: 700;
             color: var(--navy);
             letter-spacing: 1px;
             text-transform: uppercase;
-            line-height: 1.08;
+            line-height: 1.05;
         }
 
         .pass-holder-id {
             font-family: 'JetBrains Mono', monospace;
-            font-size: clamp(0.62rem, 1.2vw, 0.78rem);
+            font-size: clamp(0.65rem, 1.25vw, 0.82rem);
             color: var(--text-muted);
-            letter-spacing: 0.4px;
+            letter-spacing: 0.5px;
         }
 
-        /* Rol abajo a la derecha exactamente donde va OWNER en la tarjeta */
-        .pass-role-slot {
-            position: absolute;
-            bottom: 7.4%;
-            right: 5.5%;
-            min-width: 24%;
-            background: #eae4dc;
-            padding: 0.25rem 0.55rem;
-            text-align: right;
-            z-index: 2;
-        }
-
-        .pass-role-label {
+        .pass-role-pill {
             font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(1.1rem, 2.85vw, 1.85rem);
-            font-weight: 500;
+            font-size: clamp(1.05rem, 2.4vw, 1.55rem);
+            font-weight: 700;
             letter-spacing: 2px;
             color: var(--navy);
             text-transform: uppercase;
+            border-bottom: 2px solid var(--copper);
+            padding-bottom: 2px;
             line-height: 1;
-            display: block;
-        }
-
-        /* Cuando el rol es OWNER, dejamos visible el texto OWNER original de la imagen */
-        .oryonx-pass.is-owner .pass-role-slot {
-            display: none;
         }
 
         .scanner-box {
-            max-width: 480px;
+            max-width: 500px;
             margin: 0 auto;
-            background: #ffffff;
+            background: var(--surface);
             border: 1px solid var(--border-soft);
             border-radius: 16px;
             padding: 1.4rem;
@@ -347,12 +395,19 @@
             display: flex;
             justify-content: center;
             gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .scanner-upload-note {
+            margin-top: 0.85rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
 
         .scan-feedback {
-            max-width: 480px;
+            max-width: 500px;
             margin: 1.25rem auto 0;
-            background: #ffffff;
+            background: var(--surface);
             border: 1.5px solid var(--success);
             border-radius: 16px;
             padding: 1.35rem;
@@ -404,9 +459,9 @@
         }
 
         .auth-card {
-            max-width: 410px;
+            max-width: 420px;
             margin: 0 auto;
-            background: #ffffff;
+            background: var(--surface);
             border: 1px solid var(--border-soft);
             border-radius: 16px;
             padding: 1.85rem;
@@ -446,7 +501,7 @@
         }
 
         .surface-box {
-            background: #ffffff;
+            background: var(--surface);
             border: 1px solid var(--border-soft);
             border-radius: 16px;
             padding: 1.4rem;
@@ -544,7 +599,7 @@
 
         .toast-item {
             background: var(--navy);
-            color: #f6f2ec;
+            color: #f8f5f0;
             border-left: 4px solid var(--copper);
             padding: 0.75rem 1.1rem;
             border-radius: 8px;
@@ -570,6 +625,7 @@
 
     <main class="main-wrap">
 
+        <!-- CARNET DIGITAL -->
         <section id="panel-card" class="view-panel active">
             <div class="panel-head">
                 <h1>Carnet Digital OryonX</h1>
@@ -582,25 +638,40 @@
             </div>
 
             <div class="card-stage">
-                <div class="oryonx-pass is-owner" id="oryonx-pass">
-                    <div class="pass-qr-slot" id="pass-qr-container"></div>
-
-                    <div class="pass-holder-block">
-                        <span class="pass-holder-name" id="pass-name-display">OWNER ORYONX</span>
-                        <span class="pass-holder-id" id="pass-id-display">ORX-OWNER-001</span>
+                <div class="oryonx-pass" id="oryonx-pass">
+                    <div class="pass-watermark">
+                        <img src="assets/logo-3d.png" alt="Marca de agua OryonX">
                     </div>
 
-                    <div class="pass-role-slot">
-                        <span class="pass-role-label" id="pass-role-display">OWNER</span>
+                    <div class="pass-top-row">
+                        <div class="pass-brand-badge">
+                            <img src="assets/logo-lineal.png" alt="Emblema OryonX" class="pass-logo-img">
+                            <div class="pass-brand-meta">
+                                <span class="pass-brand-name">ORYONX</span>
+                                <span class="pass-brand-sub">CREDENCIAL DIGITAL</span>
+                            </div>
+                        </div>
+
+                        <div class="pass-qr-box" id="pass-qr-container"></div>
+                    </div>
+
+                    <div class="pass-bottom-row">
+                        <div class="pass-holder-block">
+                            <span class="pass-holder-name" id="pass-name-display">OWNER ORYONX</span>
+                            <span class="pass-holder-id" id="pass-id-display">ORX-OWNER-001</span>
+                        </div>
+
+                        <span class="pass-role-pill" id="pass-role-display">OWNER</span>
                     </div>
                 </div>
             </div>
         </section>
 
+        <!-- ESCÁNER QR -->
         <section id="panel-scanner" class="view-panel">
             <div class="panel-head">
                 <h1>Escáner de Credenciales</h1>
-                <p>Escanea el código QR del carnet para verificar si el ID es válido en la base de datos.</p>
+                <p>Escanea el código QR con la cámara o sube una imagen de captura para validar el carnet.</p>
             </div>
 
             <div class="scanner-box">
@@ -608,7 +679,10 @@
                 <div class="scanner-actions">
                     <button id="btn-cam-start" class="btn btn-navy">Activar Cámara</button>
                     <button id="btn-cam-stop" class="btn btn-outline hidden">Detener Cámara</button>
+                    <label class="btn btn-outline" for="qr-file-input">Subir Imagen QR</label>
+                    <input type="file" id="qr-file-input" accept="image/*" class="hidden">
                 </div>
+                <p class="scanner-upload-note">Puedes escanear en vivo o seleccionar una imagen/captura con el código QR.</p>
             </div>
 
             <div id="scan-feedback" class="scan-feedback hidden">
@@ -619,6 +693,7 @@
             </div>
         </section>
 
+        <!-- PANEL OWNER -->
         <section id="panel-owner" class="view-panel">
             <div class="panel-head">
                 <h1>Administración del Owner</h1>
@@ -696,9 +771,9 @@
 
     <script>
         const CONFIG = {
-            USE_CLOUDFLARE: false,
-            CLOUDFLARE_API_URL: "https://oryonx-api.tu-subdominio.workers.dev",
-            OWNER_MASTER_KEY: "ORYONX2026"
+            USE_CLOUDFLARE: true,
+            CLOUDFLARE_API_URL: "https://oryonx-api.pabloemilioestudios.workers.dev",
+            OWNER_MASTER_KEY: "ORX-000-1111-2222-3-1234"
         };
 
         const SEED_USERS = [
@@ -803,22 +878,14 @@
                     return;
                 }
 
-                const passEl = document.getElementById("oryonx-pass");
-                const roleUpper = (person.role || "MEMBER").toUpperCase();
-
-                if (roleUpper === "OWNER") {
-                    passEl.classList.add("is-owner");
-                } else {
-                    passEl.classList.remove("is-owner");
-                }
-
                 document.getElementById("pass-name-display").textContent = person.name;
                 document.getElementById("pass-id-display").textContent = person.id;
-                document.getElementById("pass-role-display").textContent = roleUpper;
+                document.getElementById("pass-role-display").textContent = (person.role || "MEMBER").toUpperCase();
 
                 const qrContainer = document.getElementById("pass-qr-container");
                 qrContainer.innerHTML = "";
 
+                const size = window.innerWidth < 460 ? 64 : 92;
                 const payload = JSON.stringify({
                     corp: "ORYONX",
                     id: person.id,
@@ -827,10 +894,10 @@
 
                 new QRCode(qrContainer, {
                     text: payload,
-                    width: 240,
-                    height: 240,
-                    colorDark: "#000000",
-                    colorLight: "#f5f1eb",
+                    width: size,
+                    height: size,
+                    colorDark: "#0e1a36",
+                    colorLight: "#ffffff",
                     correctLevel: QRCode.CorrectLevel.H
                 });
             } catch (_) {
@@ -932,7 +999,7 @@
                     await validateQR(decodedText);
                 }
             ).catch(() => {
-                notify("No se pudo abrir la cámara. Usa HTTPS o GitHub Pages.");
+                notify("No se pudo abrir la cámara. Usa HTTPS o sube una imagen QR.");
                 document.getElementById("btn-cam-start").classList.remove("hidden");
                 document.getElementById("btn-cam-stop").classList.add("hidden");
             });
@@ -944,6 +1011,20 @@
                     document.getElementById("btn-cam-start").classList.remove("hidden");
                     document.getElementById("btn-cam-stop").classList.add("hidden");
                 });
+            }
+        });
+
+        document.getElementById("qr-file-input").addEventListener("change", async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                const fileScanner = new Html5Qrcode("reader");
+                const decoded = await fileScanner.scanFile(file, true);
+                await validateQR(decoded);
+            } catch (_) {
+                notify("No se detectó un código QR legible en la imagen.");
+            } finally {
+                e.target.value = "";
             }
         });
 
