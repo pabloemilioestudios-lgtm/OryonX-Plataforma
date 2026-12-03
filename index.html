@@ -30,7 +30,7 @@
               ivory: '#F4EFE8',
               cream: '#EFEAE2',
               card: '#FAF6F0',
-              border: '#DFD5C7',
+              border: '#DDD2C3',
               navy: '#0E1A36',
               navyDeep: '#131B36',
               copper: '#C6927C',
@@ -52,7 +52,7 @@
       --bg-main: #F4EFE8;
       --bg-soft: #EFEAE2;
       --bg-card: #FAF6F0;
-      --border-main: #DFD5C7;
+      --border-main: #DDD2C3;
       --text-main: #0E1A36;
       --text-muted: #6B645C;
     }
@@ -81,9 +81,9 @@
         linear-gradient(to bottom, rgba(198, 146, 124, 0.08) 1px, transparent 1px);
     }
 
-    /* Escala calibrada para recortar márgenes blancos exteriores de las imágenes 2048x2048 */
+    /* Zoom calibrado (scale 1.65) para recortar el margen blanco exterior de los PNG 2048x2048 */
     .logo-3d-crop {
-      transform: scale(1.36);
+      transform: scale(1.65);
       transform-origin: center;
       object-fit: contain;
       mix-blend-mode: multiply;
@@ -96,7 +96,7 @@
     }
 
     .logo-linear-crop {
-      transform: scale(1.34);
+      transform: scale(1.65);
       transform-origin: center;
       object-fit: contain;
       mix-blend-mode: multiply;
@@ -108,22 +108,22 @@
       filter: invert(1) sepia(0.35) saturate(2.1) hue-rotate(334deg) brightness(0.96);
     }
 
-    /* Animación lineal de bienvenida (barrido vertical fluido en azul marino) */
+    /* Animación lineal de bienvenida (revelado continuo de arriba hacia abajo) */
     @keyframes linearSweepDraw {
       0% {
         clip-path: inset(0 0 100% 0);
         opacity: 0.25;
-        transform: scale(1.26);
+        transform: scale(1.52);
       }
       72% {
         clip-path: inset(0 0 0% 0);
         opacity: 1;
-        transform: scale(1.35);
+        transform: scale(1.65);
       }
       100% {
         clip-path: inset(0 0 0% 0);
         opacity: 1;
-        transform: scale(1.35);
+        transform: scale(1.65);
       }
     }
 
@@ -142,7 +142,7 @@
       animation: welcomeScreenLifecycle 2.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Barra de tareas vertical minimalista con despliegue escalonado en cascada */
+    /* Barra de tareas lateral vertical minimalista con despliegue escalonado en cascada */
     .sidebar-rail {
       width: 74px;
       transition: width 0.36s cubic-bezier(0.16, 1, 0.3, 1);
@@ -244,13 +244,13 @@
       background: linear-gradient(135deg, #F4EFE8 0%, #EFEAE2 58%, #E6DDD0 100%);
     }
 
-    /* Integración natural marfil satinado para ocultar el QR de la imagen base sin alterar el emblema ni el logo */
+    /* Parche marfil satinado sin bordes integrado sobre la esquina superior derecha para ocultar el QR impreso */
     .oryx-qr-clean-patch {
       background: linear-gradient(135deg, #F2EDE6 0%, #EFEAE2 65%, #ECE6DD 100%);
       box-shadow: 0 0 14px 8px #EFEAE2;
     }
 
-    /* Integración natural marfil satinado en esquina inferior derecha cuando el puesto NO es OWNER */
+    /* Parche marfil satinado integrado sobre la esquina inferior derecha cuando el puesto NO es OWNER */
     .oryx-role-clean-patch {
       background: linear-gradient(135deg, #ECE6DD 0%, #E7E0D5 100%);
       box-shadow: 0 0 14px 8px #E9E3D9;
@@ -281,7 +281,7 @@
       <span id="owner-badge-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-oryx-copper"></span>
     </span>
     <div class="w-5 h-5 overflow-hidden rounded-md flex items-center justify-center">
-      <img data-visual="logo3d" alt="OryonX" class="w-full h-full logo-3d-crop" />
+      <img data-asset="logo3d" src="assets/logo-3d.png" alt="OryonX" class="w-full h-full logo-3d-crop" />
     </div>
     <span id="owner-badge-label" class="font-cinzel text-[11px] font-bold tracking-[0.2em] uppercase">Owner</span>
     <svg id="owner-lock-icon" class="w-3.5 h-3.5 text-oryx-copperDark dark:text-oryx-copper" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -289,74 +289,13 @@
     </svg>
   </button>
 
-  <!-- BOTÓN FLOTANTE DISCRETO 'ARCHIVOS VISUALES' (SE ELIMINA POR COMPLETO AL COMPLETAR LAS 3 IMÁGENES) -->
-  <button id="btn-visual-assets" title="Cargar archivos visuales faltantes"
-    class="fixed bottom-4 right-4 z-40 hidden items-center gap-2 px-3.5 py-2 rounded-2xl bg-oryx-card/95 dark:bg-oryx-darkCard/95 backdrop-blur-md border border-oryx-copper/60 text-xs font-medium text-oryx-navy dark:text-oryx-ivory shadow-md hover:border-oryx-copper transition-all cursor-pointer">
-    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-    <span>Archivos visuales</span>
-  </button>
-
-  <!-- MODAL DE ARCHIVOS VISUALES (SE ELIMINA DEL DOM AL COMPLETARSE LAS 3 IMÁGENES) -->
-  <div id="modal-visual-assets" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder rounded-3xl p-6 shadow-2xl space-y-4 relative">
-      <button type="button" onclick="closeVisualAssetsModal()" class="absolute top-4 right-4 text-oryx-muted hover:text-rose-500 cursor-pointer text-sm">✕</button>
-      <div>
-        <h3 class="font-editorial text-xl font-bold tracking-wide">Archivos Visuales Oficiales</h3>
-        <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1 leading-relaxed">
-          Selecciona las imágenes faltantes desde tu dispositivo. En cuanto las 3 estén cargadas, este botón y ventana desaparecerán por completo.
-        </p>
-      </div>
-
-      <div class="space-y-2.5">
-        <div class="p-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-bold">1. Logo 3D (logo-3d.png)</div>
-            <div id="va-status-logo3d" class="text-[11px] text-oryx-muted truncate">Pendiente</div>
-          </div>
-          <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shrink-0">
-            Elegir
-            <input type="file" accept="image/*" onchange="onSelectVisualFile(event, 'logo3d')" class="hidden" />
-          </label>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-bold">2. Logo Lineal (logo-lineal.png)</div>
-            <div id="va-status-logoLineal" class="text-[11px] text-oryx-muted truncate">Pendiente</div>
-          </div>
-          <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shrink-0">
-            Elegir
-            <input type="file" accept="image/*" onchange="onSelectVisualFile(event, 'logoLineal')" class="hidden" />
-          </label>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-bold">3. Carnet Base (carnet-referencia.png)</div>
-            <div id="va-status-carnetBase" class="text-[11px] text-oryx-muted truncate">Pendiente</div>
-          </div>
-          <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shrink-0">
-            Elegir
-            <input type="file" accept="image/*" onchange="onSelectVisualFile(event, 'carnetBase')" class="hidden" />
-          </label>
-        </div>
-      </div>
-
-      <div class="pt-2 flex justify-end">
-        <button type="button" onclick="saveAndVerifyVisualAssets()" class="px-4 py-2 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer">
-          Guardar y Aplicar
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- ===================================================================== -->
   <!-- PANTALLA DE BIENVENIDA CON ANIMACIÓN LINEAL SUAVE SOBRE logo-lineal   -->
   <!-- ===================================================================== -->
   <div id="welcome-screen" class="fixed inset-0 z-50 hidden bg-[#F4EFE8] dark:bg-[#090E1D] flex-col items-center justify-center text-center px-6">
     <div class="max-w-md flex flex-col items-center">
       <div class="w-40 h-40 mb-5 rounded-3xl overflow-hidden flex items-center justify-center">
-        <img id="welcome-linear-logo" data-visual="logoLineal" alt="OryonX" class="w-full h-full logo-linear-crop animate-linear-sweep" />
+        <img id="welcome-linear-logo" data-asset="logoLineal" src="assets/logo-lineal.png" alt="OryonX" class="w-full h-full logo-linear-crop animate-linear-sweep" />
       </div>
       <span class="font-mono text-[11px] tracking-[0.35em] text-oryx-copperDark dark:text-oryx-copper uppercase mb-2">Credencial Verificada</span>
       <h1 id="welcome-greeting" class="font-editorial text-4xl sm:text-5xl font-bold tracking-wide mb-2">Bienvenido</h1>
@@ -365,14 +304,14 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- VISTA 1: ACCESO DE MIEMBROS / ADMINS (SIN ESCÁNER)                    -->
+  <!-- VISTA 1: ACCESO DE MIEMBROS / ADMINS (SIN ESCÁNER QR)                 -->
   <!-- ===================================================================== -->
   <main id="view-login" class="flex-1 flex items-center justify-center p-4 sm:p-6">
     <div class="w-full max-w-md">
       <!-- Cabecera centrada con logo-lineal.png -->
       <div class="text-center mb-7">
         <div class="inline-flex items-center justify-center w-28 h-28 rounded-3xl bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder shadow-sm mb-4 p-2 overflow-hidden">
-          <img data-visual="logoLineal" alt="OryonX Logo Lineal" class="w-full h-full logo-linear-crop animate-linear-sweep" />
+          <img data-asset="logoLineal" src="assets/logo-lineal.png" alt="OryonX Logo Lineal" class="w-full h-full logo-linear-crop animate-linear-sweep" />
         </div>
         <h1 class="font-cinzel text-3xl sm:text-4xl font-bold tracking-[0.26em]">ORYONX</h1>
         <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">ID &amp; Platform Hub · Acceso oficial con credencial</p>
@@ -465,7 +404,7 @@
               Olvidé mi contraseña
             </button>
             <div id="forgot-sent-banner" class="hidden p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-              Solicitud enviada al Owner. Cuando habilite el cambio, vuelve a ingresar tu código ORX para crear una nueva contraseña.
+              Acceso temporalmente bloqueado hasta aprobación del Owner. Cuando apruebe el cambio, vuelve a ingresar tu código ORX para crear una nueva contraseña.
             </div>
           </div>
         </form>
@@ -479,14 +418,14 @@
   <!-- ===================================================================== -->
   <div id="view-dashboard" class="hidden flex-1 flex min-h-screen">
 
-    <!-- BARRA DE TAREAS VERTICAL MINIMALISTA A LA IZQUIERDA -->
+    <!-- BARRA DE TAREAS LATERAL VERTICAL MINIMALISTA -->
     <aside id="left-sidebar" class="sidebar-rail bg-oryx-card dark:bg-oryx-darkCard border-r border-oryx-border dark:border-oryx-darkBorder flex flex-col justify-between py-4 px-2.5 shrink-0 sticky top-0 h-screen z-30">
       <div>
         <!-- Botón expandir / fijar -->
         <button id="btn-pin-sidebar" type="button" title="Desplegar / Contraer menú"
           class="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-oryx-cream dark:hover:bg-oryx-darkBg transition-colors mb-6 cursor-pointer">
           <div class="w-9 h-9 rounded-xl bg-oryx-ivory dark:bg-oryx-darkBg border border-oryx-copper/50 flex items-center justify-center shrink-0 overflow-hidden">
-            <img data-visual="logo3d" alt="OryonX" class="w-full h-full logo-3d-crop" />
+            <img data-asset="logo3d" src="assets/logo-3d.png" alt="OryonX" class="w-full h-full logo-3d-crop" />
           </div>
           <span class="rail-text font-cinzel font-bold text-sm tracking-[0.24em]">ORYONX</span>
         </button>
@@ -547,7 +486,7 @@
     <div class="flex-1 p-4 sm:p-8 pt-16 sm:pt-14 max-w-7xl mx-auto w-full">
 
       <!-- ================================================================= -->
-      <!-- SECCIÓN INICIO (RESUMEN + CARNET EN ESQUINA SUPERIOR DERECHA)     -->
+      <!-- SECCIÓN INICIO (RESUMEN + CARNET MEDIANO EN ESQUINA)              -->
       <!-- ================================================================= -->
       <section id="section-inicio" class="dash-section space-y-6">
         <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-6">
@@ -564,16 +503,14 @@
               <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Centro oficial de identidad y plataformas de OryonX.</p>
             </div>
 
-            <!-- Widgets Dinámicos: Reloj Digital y Analógico en vivo + Estado rápido de plataformas -->
+            <!-- Widgets Dinámicos: Reloj Digital y Analógico en vivo + Resumen de Plataformas -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Reloj Digital y Analógico en vivo con fecha completa -->
               <div class="bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <div class="font-mono text-[10px] uppercase tracking-wider text-oryx-muted dark:text-slate-400">Reloj en Vivo</div>
                   <div id="widget-clock-time" class="font-mono text-2xl font-bold mt-1">00:00:00</div>
                   <div id="widget-clock-date" class="text-xs text-oryx-muted dark:text-slate-400 mt-0.5 capitalize truncate">---</div>
                 </div>
-                <!-- Esfera analógica minimalista -->
                 <svg viewBox="0 0 100 100" class="w-16 h-16 shrink-0">
                   <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="2" />
                   <circle cx="50" cy="50" r="39" fill="none" stroke="#C6927C" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 4" />
@@ -584,7 +521,6 @@
                 </svg>
               </div>
 
-              <!-- Estado rápido de plataformas -->
               <div onclick="openDashboardSection('plataformas')" class="bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder hover:border-oryx-copper rounded-2xl p-4 shadow-sm cursor-pointer transition-all flex flex-col justify-between">
                 <div class="flex items-center justify-between">
                   <span class="font-mono text-[10px] uppercase tracking-wider text-oryx-muted dark:text-slate-400">Plataformas Oficiales</span>
@@ -662,18 +598,15 @@
       <section id="section-ideas" class="dash-section hidden space-y-6">
         <div>
           <h2 class="font-editorial text-3xl font-bold tracking-wide">Buzón de Ideas</h2>
-          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Envía sugerencias o propuestas de mejora vinculadas a las plataformas creadas por el Owner.</p>
+          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Envía sugerencias o propuestas vinculadas a una plataforma creada por el Owner o al ecosistema general.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder rounded-3xl p-6 h-fit">
             <h3 class="font-bold text-base mb-4">Enviar Nueva Idea</h3>
-            <div id="ideas-empty-plat-alert" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 mb-4 leading-relaxed">
-              Aún hay 0 plataformas creadas por el Owner. Espera a que publique una plataforma para asociar tu propuesta.
-            </div>
             <form id="form-submit-idea" class="space-y-4">
               <div>
-                <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Plataforma</label>
+                <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Plataforma Asociada</label>
                 <select id="idea-platform-select" required
                   class="w-full px-3.5 py-2.5 rounded-xl bg-oryx-cream/70 dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder text-sm focus:outline-none focus:border-oryx-copper">
                 </select>
@@ -705,7 +638,7 @@
       <section id="section-configuracion" class="dash-section hidden space-y-6 max-w-3xl">
         <div>
           <h2 class="font-editorial text-3xl font-bold tracking-wide">Configuración</h2>
-          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Personaliza tu foto de perfil, sobrenombre/apodo, vista ampliada de tu carnet y modo claro/oscuro.</p>
+          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Personaliza tu foto de perfil, sobrenombre, vista ampliada de tu carnet y tema claro/oscuro.</p>
         </div>
 
         <div class="bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder rounded-3xl p-6 sm:p-8 space-y-6">
@@ -804,7 +737,7 @@
       <button type="button" onclick="destroyOwnerSessionAndClose()" class="absolute top-4 right-4 text-oryx-muted hover:text-rose-500 cursor-pointer text-sm">✕</button>
       <div class="flex items-center gap-3 mb-5">
         <div class="w-11 h-11 rounded-2xl bg-oryx-ivory border border-oryx-copper/50 p-1 flex items-center justify-center overflow-hidden">
-          <img data-visual="logo3d" alt="OryonX 3D" class="w-full h-full logo-3d-crop" />
+          <img data-asset="logo3d" src="assets/logo-3d.png" alt="OryonX 3D" class="w-full h-full logo-3d-crop" />
         </div>
         <div>
           <h3 class="font-editorial font-bold text-xl tracking-wide">Acceso Privado Owner</h3>
@@ -824,10 +757,10 @@
         </button>
       </form>
 
-      <!-- Configuración inicial si aún no existe hash guardado -->
+      <!-- Registro inicial si aún no existe hash guardado -->
       <form id="form-owner-first-setup" class="space-y-4 hidden">
         <p class="text-xs text-oryx-muted dark:text-slate-400 leading-relaxed">
-          Configuración inicial del Owner. Define tu clave maestra; se almacenará exclusivamente su huella SHA-256.
+          Registro inicial del Owner. Define tu clave maestra; se almacenará exclusivamente su huella criptográfica SHA-256.
         </p>
         <div>
           <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Nueva Clave Maestra</label>
@@ -840,7 +773,7 @@
             class="w-full px-4 py-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder text-sm focus:outline-none focus:border-oryx-copper" />
         </div>
         <button type="submit" class="w-full py-3 rounded-2xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy font-semibold text-sm cursor-pointer shadow-md">
-          Configurar Clave y Entrar
+          Registrar Clave y Entrar
         </button>
       </form>
     </div>
@@ -852,7 +785,7 @@
       <div class="px-6 py-4 bg-oryx-cream/80 dark:bg-oryx-darkBg border-b border-oryx-border dark:border-oryx-darkBorder flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-oryx-ivory border border-oryx-copper/50 p-1 flex items-center justify-center overflow-hidden">
-            <img data-visual="logo3d" alt="OryonX 3D" class="w-full h-full logo-3d-crop" />
+            <img data-asset="logo3d" src="assets/logo-3d.png" alt="OryonX 3D" class="w-full h-full logo-3d-crop" />
           </div>
           <div>
             <h2 class="font-editorial font-bold text-xl tracking-wide">Consola Privada del Owner</h2>
@@ -875,7 +808,7 @@
         <button data-otab="usuarios" class="owner-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-oryx-copper text-oryx-navy dark:text-oryx-ivory whitespace-nowrap cursor-pointer">1. Usuarios y Carnets</button>
         <button data-otab="solicitudes" class="owner-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">2. Solicitudes de Contraseña</button>
         <button data-otab="plataformas" class="owner-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">3. Plataformas</button>
-        <button data-otab="anuncios" class="owner-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">4. Anuncios</button>
+        <button data-otab="anuncios" class="owner-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">4. Anuncios Oficiales</button>
         <button data-otab="ideas" class="owner-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">5. Buzón de Ideas</button>
       </div>
 
@@ -982,12 +915,12 @@
               <input id="plat-desc-input" type="text" required placeholder="Función de la plataforma..." class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder text-xs" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Enlace Opcional</label>
+              <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">URL Opcional</label>
               <input id="plat-link-input" type="text" placeholder="https://... o Web App" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder text-xs" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Versión</label>
-              <input id="plat-ver-input" type="text" required placeholder="v1.0.0" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder font-mono text-xs" />
+              <input id="plat-ver-input" type="text" required placeholder="v1.0" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-darkCard border border-oryx-border dark:border-oryx-darkBorder font-mono text-xs" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Estado</label>
@@ -1005,7 +938,7 @@
           <div id="owner-platforms-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- PESTAÑA 4: ANUNCIOS -->
+        <!-- PESTAÑA 4: ANUNCIOS OFICIALES -->
         <div id="otab-anuncios" class="owner-tab-pane hidden space-y-6">
           <form id="form-owner-add-announcement" class="bg-oryx-cream/60 dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder rounded-2xl p-4 space-y-3">
             <div>
@@ -1042,69 +975,23 @@
 
   <script>
     // =========================================================================
-    // 1. GESTIÓN INTELIGENTE DE IMÁGENES REALES + DESAPARICIÓN TOTAL DEL BOTÓN
+    // 1. RESOLUCIÓN DIRECTA DE ARCHIVOS REALES (assets/ CON FALLBACK A RAÍZ ./)
     // =========================================================================
-    const VISUAL_ASSETS_KEY = 'oryonx_visual_assets_v2';
-    const VISUAL_COMPLETE_FLAG = 'oryonx_visual_assets_complete_v2';
-
-    const ASSET_PATHS = {
-      favicon: ['assets/favicon.png', './favicon.png', 'favicon.png'],
-      logo3d: ['assets/logo-3d.png', './logo-3d.png', 'logo-3d.png'],
-      logoLineal: ['assets/logo-lineal.png', './logo-lineal.png', 'logo-lineal.png'],
-      carnetBase: ['assets/carnet-referencia.png', './carnet-referencia.png', 'carnet-referencia.png']
+    const ASSET_CANDIDATES = {
+      favicon: ['assets/favicon.png', './favicon.png'],
+      logo3d: ['assets/logo-3d.png', './logo-3d.png'],
+      logoLineal: ['assets/logo-lineal.png', './logo-lineal.png'],
+      carnetBase: ['assets/carnet-referencia.png', './carnet-referencia.png']
     };
 
-    const FALLBACK_VISUALS = {
-      logo3d: "data:image/svg+xml;utf8," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-          <rect width="200" height="200" rx="36" fill="#F4EFE8"/>
-          <polygon points="100,26 164,63 164,137 100,174 36,137 36,63" fill="none" stroke="#0E1A36" stroke-width="10"/>
-          <polygon points="100,46 146,73 146,127 100,154 54,127 54,73" fill="none" stroke="#C6927C" stroke-width="7"/>
-          <text x="100" y="114" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="44" fill="#0E1A36">OX</text>
-        </svg>`
-      ),
-      logoLineal: "data:image/svg+xml;utf8," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
-          <rect width="240" height="240" fill="none"/>
-          <circle cx="120" cy="108" r="56" fill="none" stroke="#0E1A36" stroke-width="3.2"/>
-          <path d="M84 144 L156 72 M84 72 L156 144" stroke="#C6927C" stroke-width="3" stroke-linecap="round"/>
-          <text x="120" y="196" text-anchor="middle" font-family="Georgia,serif" letter-spacing="8" font-size="22" font-weight="700" fill="#0E1A36">ORYONX</text>
-        </svg>`
-      ),
-      carnetBase: "data:image/svg+xml;utf8," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1586 1000">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#F4EFE8"/>
-              <stop offset="55%" stop-color="#EFEAE2"/>
-              <stop offset="100%" stop-color="#E6DDD0"/>
-            </linearGradient>
-          </defs>
-          <rect width="1586" height="1000" fill="url(#bg)"/>
-          <rect x="210" y="140" width="1166" height="720" rx="34" fill="none" stroke="#C6927C" stroke-width="3" stroke-opacity="0.55"/>
-          <text x="793" y="510" text-anchor="middle" font-family="Georgia,serif" font-size="88" letter-spacing="18" fill="#0E1A36" opacity="0.14">ORYONX</text>
-          <text x="1290" y="810" text-anchor="end" font-family="Georgia,serif" font-size="38" letter-spacing="8" fill="#0E1A36">OWNER</text>
-        </svg>`
-      )
+    const resolvedAssets = {
+      favicon: 'assets/favicon.png',
+      logo3d: 'assets/logo-3d.png',
+      logoLineal: 'assets/logo-lineal.png',
+      carnetBase: 'assets/carnet-referencia.png'
     };
 
-    const activeVisuals = {
-      favicon: null,
-      logo3d: null,
-      logoLineal: null,
-      carnetBase: null
-    };
-
-    function getStoredVisuals() {
-      try {
-        const raw = localStorage.getItem(VISUAL_ASSETS_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function testImageLoad(url) {
+    function probeImage(url) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => resolve(url);
@@ -1113,126 +1000,31 @@
       });
     }
 
-    async function resolveSingleVisual(key) {
-      const saved = getStoredVisuals();
-      if (saved[key]) {
-        activeVisuals[key] = saved[key];
-        return { src: saved[key], realLoaded: true };
-      }
-      for (const path of ASSET_PATHS[key]) {
-        const valid = await testImageLoad(path);
-        if (valid) {
-          activeVisuals[key] = valid;
-          return { src: valid, realLoaded: true };
+    async function resolveDirectAssets() {
+      for (const [key, paths] of Object.entries(ASSET_CANDIDATES)) {
+        for (const candidate of paths) {
+          const ok = await probeImage(candidate);
+          if (ok) {
+            resolvedAssets[key] = ok;
+            break;
+          }
         }
       }
-      activeVisuals[key] = FALLBACK_VISUALS[key] || null;
-      return { src: activeVisuals[key], realLoaded: false };
-    }
 
-    function destroyVisualAssetsUI() {
-      localStorage.setItem(VISUAL_COMPLETE_FLAG, '1');
-      const btn = document.getElementById('btn-visual-assets');
-      const modal = document.getElementById('modal-visual-assets');
-      if (btn) btn.remove();
-      if (modal) modal.remove();
-    }
+      const favLink = document.getElementById('dynamic-favicon');
+      if (favLink) favLink.href = resolvedAssets.favicon;
 
-    async function initVisualAssets() {
-      const [favRes, l3dRes, linRes, carRes] = await Promise.all([
-        resolveSingleVisual('favicon'),
-        resolveSingleVisual('logo3d'),
-        resolveSingleVisual('logoLineal'),
-        resolveSingleVisual('carnetBase')
-      ]);
-
-      if (favRes.src) {
-        const favLink = document.getElementById('dynamic-favicon');
-        if (favLink) favLink.href = favRes.src;
-      }
-
-      document.querySelectorAll('img[data-visual]').forEach(img => {
-        const key = img.dataset.visual;
-        if (activeVisuals[key]) img.src = activeVisuals[key];
+      document.querySelectorAll('img[data-asset]').forEach(img => {
+        const key = img.dataset.asset;
+        if (resolvedAssets[key]) img.src = resolvedAssets[key];
       });
-
-      const updateRow = (id, res) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = res.realLoaded ? '✓ Cargada correctamente' : 'Falta seleccionar archivo';
-      };
-      updateRow('va-status-logo3d', l3dRes);
-      updateRow('va-status-logoLineal', linRes);
-      updateRow('va-status-carnetBase', carRes);
-
-      const allThreeReady = l3dRes.realLoaded && linRes.realLoaded && carRes.realLoaded;
-      const alreadyCompletedFlag = localStorage.getItem(VISUAL_COMPLETE_FLAG) === '1';
-
-      if (allThreeReady || alreadyCompletedFlag) {
-        destroyVisualAssetsUI();
-      } else {
-        const btn = document.getElementById('btn-visual-assets');
-        if (btn) {
-          btn.classList.remove('hidden');
-          btn.classList.add('flex');
-        }
-      }
-    }
-
-    function closeVisualAssetsModal() {
-      const modal = document.getElementById('modal-visual-assets');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    const btnVisualAssets = document.getElementById('btn-visual-assets');
-    if (btnVisualAssets) {
-      btnVisualAssets.addEventListener('click', () => {
-        const modal = document.getElementById('modal-visual-assets');
-        if (modal) modal.classList.remove('hidden');
-      });
-    }
-
-    function onSelectVisualFile(event, key) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        try {
-          const saved = getStoredVisuals();
-          saved[key] = ev.target.result;
-          localStorage.setItem(VISUAL_ASSETS_KEY, JSON.stringify(saved));
-          await initVisualAssets();
-          rerenderAllCards();
-          showToast('Archivo visual cargado.', 'success');
-        } catch (err) {
-          showToast('La imagen supera el límite de almacenamiento local.', 'error');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function saveAndVerifyVisualAssets() {
-      await initVisualAssets();
-      rerenderAllCards();
-      const saved = getStoredVisuals();
-      const ready = Boolean(
-        (saved.logo3d || activeVisuals.logo3d !== FALLBACK_VISUALS.logo3d) &&
-        (saved.logoLineal || activeVisuals.logoLineal !== FALLBACK_VISUALS.logoLineal) &&
-        (saved.carnetBase || activeVisuals.carnetBase !== FALLBACK_VISUALS.carnetBase)
-      );
-      if (ready) {
-        destroyVisualAssetsUI();
-        showToast('Archivos visuales guardados. Panel ocultado permanentemente.', 'success');
-      } else {
-        closeVisualAssetsModal();
-        showToast('Archivos aplicados. Completa los 3 para ocultar el botón.', 'info');
-      }
     }
 
     // =========================================================================
     // 2. SEGURIDAD SHA-256 Y EXCLUSIVIDAD DEL OWNER ENTRE PESTAÑAS
     // =========================================================================
-    const OWNER_HASH_KEY = 'oryonx_owner_sha256_hash_v2';
-    const OWNER_LOCK_KEY = 'oryonx_owner_online_lock_v2';
+    const OWNER_HASH_KEY = 'oryonx_owner_sha256_hash_v3';
+    const OWNER_LOCK_KEY = 'oryonx_owner_lock';
     const TAB_INSTANCE_ID = 'oryx-' + Math.random().toString(36).slice(2) + '-' + Date.now();
     const ownerSyncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('oryonx_owner_lock') : null;
 
@@ -1316,7 +1108,8 @@
     // =========================================================================
     // 3. ESTADO PERSISTENTE DE LA APLICACIÓN (0 PLATAFORMAS PRECARGADAS)
     // =========================================================================
-    const APP_STORAGE_KEY = 'oryonx_hub_state_v2';
+    const APP_STORAGE_KEY = 'oryonx_hub_state_v3';
+    const PROTECTED_OWNER_CODE = 'ORX-OWNER-001';
 
     const INITIAL_STATE = {
       theme: 'light',
@@ -1399,12 +1192,12 @@
       if (!slot || !holder) return;
 
       // Privacidad estricta: el carnet del Owner está oculto para cualquier otro usuario
-      if (holder.role === 'OWNER' && !allowOwnerRender) {
+      if ((holder.role === 'OWNER' || holder.code === PROTECTED_OWNER_CODE) && !allowOwnerRender) {
         slot.innerHTML = `<div class="p-6 rounded-3xl border border-oryx-border text-xs text-center text-oryx-muted">Credencial protegida.</div>`;
         return;
       }
 
-      const isOwnerCard = holder.role === 'OWNER';
+      const isOwnerCard = holder.role === 'OWNER' || holder.code === PROTECTED_OWNER_CODE;
       const nickText = holder.nickname ? `@${holder.nickname}` : '';
       const avatarHtml = holder.avatar
         ? `<img src="${holder.avatar}" alt="Foto del titular" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0 shadow-xs" />`
@@ -1416,9 +1209,9 @@
             <div class="oryx-card-3d select-none">
 
               <!-- PARTE DELANTERA (SIN QR, DISEÑO INTACTO, TEXTOS DINÁMICOS) -->
-              <div class="oryx-card-face oryx-card-front-bg" style="background-image: url('${activeVisuals.carnetBase || FALLBACK_VISUALS.carnetBase}')">
+              <div class="oryx-card-face oryx-card-front-bg" style="background-image: url('${resolvedAssets.carnetBase}')">
 
-                <!-- Parche marfil satinado integrado para cubrir el QR de la imagen base sin tocar el logo ni el emblema -->
+                <!-- Parche marfil satinado sin bordes para ocultar por completo el QR impreso -->
                 <div class="oryx-qr-clean-patch absolute rounded-xl pointer-events-none"
                   style="top: 7.5%; right: 4.8%; width: 22.5%; height: 34%;"></div>
 
@@ -1433,7 +1226,7 @@
                   </div>
                 </div>
 
-                <!-- Abajo a la derecha: Puesto / Rol dinámico (si es OWNER conserva el OWNER impreso de la tarjeta) -->
+                <!-- Abajo a la derecha: Puesto / Rol dinámico (si es OWNER conserva el OWNER impreso) -->
                 ${!isOwnerCard ? `
                   <div class="oryx-role-clean-patch absolute rounded-lg pointer-events-none"
                     style="bottom: 5.2%; right: 4.0%; width: 32%; height: 14%;"></div>
@@ -1510,12 +1303,12 @@
 
     function getOwnerCardProfile() {
       return {
-        code: 'ORX-OWNER-MASTER',
+        code: PROTECTED_OWNER_CODE,
         name: 'OWNER ORYONX',
         nickname: 'Dirección General',
         role: 'OWNER',
         issuedAt: 'FUNDACIÓN',
-        avatar: activeVisuals.logo3d || null
+        avatar: resolvedAssets.logo3d
       };
     }
 
@@ -1580,6 +1373,12 @@
     document.getElementById('form-step-code').addEventListener('submit', (e) => {
       e.preventDefault();
       const inputCode = document.getElementById('login-code-input').value.trim().toUpperCase();
+
+      if (inputCode === PROTECTED_OWNER_CODE) {
+        showToast('Credencial protegida.', 'error');
+        return;
+      }
+
       const found = appState.users.find(u => u.code.toUpperCase() === inputCode);
 
       if (!found) {
@@ -1627,10 +1426,16 @@
 
     document.getElementById('form-step-enter-pass').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const pass = document.getElementById('existing-pass-input').value;
       const member = appState.users.find(u => u.code === pendingLoginCode);
       if (!member) return;
 
+      if (member.resetPending) {
+        document.getElementById('forgot-sent-banner').classList.remove('hidden');
+        showToast('Tu acceso está bloqueado temporalmente hasta que el Owner apruebe tu cambio de contraseña.', 'error');
+        return;
+      }
+
+      const pass = document.getElementById('existing-pass-input').value;
       const hash = await computeSha256(pass);
       if (hash !== member.passwordHash) {
         showToast('Contraseña incorrecta.', 'error');
@@ -1915,27 +1720,17 @@
 
     function renderMemberIdeas() {
       const sel = document.getElementById('idea-platform-select');
-      const btn = document.getElementById('btn-submit-idea');
-      const alertBox = document.getElementById('ideas-empty-plat-alert');
       const list = document.getElementById('member-ideas-container');
 
-      if (appState.platforms.length === 0) {
-        alertBox.classList.remove('hidden');
-        sel.innerHTML = `<option value="">0 plataformas disponibles</option>`;
-        btn.disabled = true;
-        btn.classList.add('opacity-50', 'cursor-not-allowed');
-      } else {
-        alertBox.classList.add('hidden');
-        sel.innerHTML = appState.platforms.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.version)})</option>`).join('');
-        btn.disabled = false;
-        btn.classList.remove('opacity-50', 'cursor-not-allowed');
-      }
+      const generalOption = `<option value="GENERAL">General (Ecosistema OryonX)</option>`;
+      const platOptions = appState.platforms.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.version)})</option>`).join('');
+      sel.innerHTML = platOptions + generalOption;
 
       if (appState.ideas.length === 0) {
         list.innerHTML = `
           <div class="p-12 text-center rounded-3xl border border-dashed border-oryx-border dark:border-oryx-darkBorder bg-oryx-card/50 dark:bg-oryx-darkCard/50">
             <p class="font-editorial text-xl font-bold">Buzón de ideas vacío</p>
-            <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">Selecciona una plataforma creada por el Owner para enviar tu propuesta.</p>
+            <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">Envía propuestas para las plataformas creadas por el Owner o para el ecosistema general.</p>
           </div>
         `;
         return;
@@ -1958,19 +1753,19 @@
     document.getElementById('form-submit-idea').addEventListener('submit', (e) => {
       e.preventDefault();
       const user = getLoggedMember();
-      if (!user || appState.platforms.length === 0) return;
+      if (!user) return;
 
       const platId = document.getElementById('idea-platform-select').value;
       const plat = appState.platforms.find(p => p.id === platId);
-      if (!plat) return;
+      const platformName = plat ? plat.name : 'General (Ecosistema OryonX)';
 
       const title = document.getElementById('idea-title-input').value.trim();
       const description = document.getElementById('idea-desc-input').value.trim();
 
       appState.ideas.unshift({
         id: 'idea-' + Date.now(),
-        platformId: plat.id,
-        platformName: plat.name,
+        platformId: plat ? plat.id : 'GENERAL',
+        platformName,
         author: user.nickname || user.name,
         authorCode: user.code,
         title,
@@ -1985,7 +1780,7 @@
       document.getElementById('idea-desc-input').value = '';
       renderMemberIdeas();
       if (isOwnerSessionActive) renderOwnerIdeas();
-      showToast(`Idea enviada para ${plat.name}.`, 'success');
+      showToast(`Idea enviada (${platformName}).`, 'success');
     });
 
     // Configuración de foto de perfil y apodo
@@ -2026,7 +1821,7 @@
     // Modal de inspección de carnet
     function openCardInspectModal(customUser = null) {
       const targetUser = customUser || getLoggedMember();
-      if (!targetUser || targetUser.role === 'OWNER') return;
+      if (!targetUser || targetUser.role === 'OWNER' || targetUser.code === PROTECTED_OWNER_CODE) return;
       inspectedCardUser = targetUser;
       document.getElementById('inspect-modal-title').textContent = `Credencial · ${targetUser.name}`;
       renderOfficialCardInto('inspect-card-slot', targetUser, false);
@@ -2066,7 +1861,7 @@
 
       const savedHash = localStorage.getItem(OWNER_HASH_KEY);
       if (!savedHash) {
-        document.getElementById('owner-auth-desc').textContent = 'Configuración inicial de clave maestra';
+        document.getElementById('owner-auth-desc').textContent = 'Registro inicial de clave maestra';
         document.getElementById('form-owner-login').classList.add('hidden');
         document.getElementById('form-owner-first-setup').classList.remove('hidden');
       } else {
@@ -2100,7 +1895,7 @@
       document.getElementById('owner-console-card').classList.remove('hidden');
       regenerateOrxCodeField();
       renderOwnerConsole();
-      showToast('Clave maestra configurada. Sesión del Owner iniciada.', 'success');
+      showToast('Clave maestra registrada. Sesión del Owner iniciada.', 'success');
     });
 
     document.getElementById('form-owner-login').addEventListener('submit', async (e) => {
@@ -2152,10 +1947,10 @@
     });
 
     window.addEventListener('beforeunload', () => setOwnerPresence(false));
+    window.addEventListener('pagehide', () => setOwnerPresence(false));
 
     window.addEventListener('storage', (e) => {
       if (e.key === OWNER_LOCK_KEY) refreshOwnerTopButton();
-      if (e.key === VISUAL_ASSETS_KEY || e.key === VISUAL_COMPLETE_FLAG) initVisualAssets();
       if (e.key === APP_STORAGE_KEY) {
         appState = loadAppState();
         refreshOwnerTopButton();
@@ -2195,7 +1990,7 @@
       renderOwnerIdeas();
     }
 
-    // 8.1 Usuarios y Carnets (con puesto personalizado editable)
+    // 8.1 Usuarios y Carnets (con puesto personalizado editable y protección ORX-OWNER-001)
     function buildUniqueOrxCode() {
       const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -2204,7 +1999,7 @@
         let suffix = '';
         for (let i = 0; i < 4; i++) suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
         code = `ORX-${digits}-${suffix}`;
-      } while (appState.users.some(u => u.code === code));
+      } while (code === PROTECTED_OWNER_CODE || appState.users.some(u => u.code === code));
       return code;
     }
 
@@ -2217,7 +2012,8 @@
       const name = document.getElementById('owner-new-user-name').value.trim();
       const rawRole = document.getElementById('owner-new-user-role').value.trim().toUpperCase() || 'MIEMBRO';
       const role = rawRole === 'OWNER' ? 'ADMIN' : rawRole;
-      const code = document.getElementById('owner-new-user-code').value.trim() || buildUniqueOrxCode();
+      let code = document.getElementById('owner-new-user-code').value.trim().toUpperCase() || buildUniqueOrxCode();
+      if (code === PROTECTED_OWNER_CODE) code = buildUniqueOrxCode();
 
       appState.users.unshift({
         code,
@@ -2246,7 +2042,9 @@
         return;
       }
 
-      tbody.innerHTML = appState.users.map(u => `
+      tbody.innerHTML = appState.users.map(u => {
+        const isProtected = u.code === PROTECTED_OWNER_CODE || u.role === 'OWNER';
+        return `
         <tr>
           <td class="py-3 px-3 font-mono font-bold text-oryx-copperDark dark:text-oryx-copper">
             <div class="flex items-center gap-2">
@@ -2260,7 +2058,7 @@
             <div class="text-[11px] text-oryx-muted">${u.nickname ? '@' + escapeHtml(u.nickname) : 'Sin apodo'}</div>
           </td>
           <td class="py-3 px-3">
-            <input type="text" value="${escapeHtml(u.role)}" onchange="updateUserRoleFromOwner('${u.code}', this.value)"
+            <input type="text" value="${escapeHtml(u.role)}" ${isProtected ? 'disabled' : `onchange="updateUserRoleFromOwner('${u.code}', this.value)"`}
               class="w-36 px-2.5 py-1 rounded-lg bg-oryx-cream dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder font-cinzel font-bold text-[11px] uppercase" />
           </td>
           <td class="py-3 px-3">
@@ -2269,20 +2067,23 @@
               : `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-mono text-[10px]">Activa</span>`}
           </td>
           <td class="py-3 px-3 text-right space-x-1.5">
-            <button type="button" onclick="previewUserCardFromOwner('${u.code}')"
-              class="px-2.5 py-1 rounded-lg bg-oryx-cream dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder text-[11px] font-semibold cursor-pointer">
-              Ver Carnet
-            </button>
-            <button type="button" onclick="removeUserFromOwner('${u.code}')"
-              class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 text-[11px] font-semibold cursor-pointer">
-              Eliminar
-            </button>
+            ${!isProtected ? `
+              <button type="button" onclick="previewUserCardFromOwner('${u.code}')"
+                class="px-2.5 py-1 rounded-lg bg-oryx-cream dark:bg-oryx-darkBg border border-oryx-border dark:border-oryx-darkBorder text-[11px] font-semibold cursor-pointer">
+                Ver Carnet
+              </button>
+              <button type="button" onclick="removeUserFromOwner('${u.code}')"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 text-[11px] font-semibold cursor-pointer">
+                Eliminar
+              </button>
+            ` : `<span class="text-[11px] text-oryx-muted font-mono">Protegido</span>`}
           </td>
         </tr>
-      `).join('');
+      `}).join('');
     }
 
     function updateUserRoleFromOwner(code, newRoleRaw) {
+      if (code === PROTECTED_OWNER_CODE) return;
       const user = appState.users.find(u => u.code === code);
       if (!user) return;
       const clean = newRoleRaw.trim().toUpperCase() || 'MIEMBRO';
@@ -2299,6 +2100,7 @@
     }
 
     function removeUserFromOwner(code) {
+      if (code === PROTECTED_OWNER_CODE) return;
       appState.users = appState.users.filter(u => u.code !== code);
       if (appState.loggedMemberCode === code) appState.loggedMemberCode = null;
       saveAppState();
@@ -2343,7 +2145,7 @@
         <div class="p-4 rounded-2xl border ${req.resolved ? 'bg-oryx-cream/40 dark:bg-oryx-darkBg/40 border-oryx-border dark:border-oryx-darkBorder opacity-70' : 'bg-amber-500/10 border-amber-500/40'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2 mb-1">
-              <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase ${req.resolved ? 'bg-emerald-500/20 text-emerald-600' : 'bg-amber-500/20 text-amber-600'}">${req.resolved ? 'Habilitado' : 'Pendiente'}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase ${req.resolved ? 'bg-emerald-500/20 text-emerald-600' : 'bg-amber-500/20 text-amber-600'}">${req.resolved ? 'Aprobada' : 'Pendiente'}</span>
               <span class="text-[11px] text-oryx-muted">${escapeHtml(req.time)}</span>
             </div>
             <div class="font-mono text-xs sm:text-sm font-bold">${escapeHtml(req.message)}</div>
@@ -2351,9 +2153,9 @@
           ${!req.resolved ? `
             <button type="button" onclick="enableMemberCreatePassword('${req.userCode}', '${req.id}')"
               class="px-4 py-2 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold shrink-0 cursor-pointer">
-              Habilitar cambio de contraseña
+              Aprobar y restablecer clave
             </button>
-          ` : `<span class="text-xs text-emerald-600 font-semibold">✓ Habilitado</span>`}
+          ` : `<span class="text-xs text-emerald-600 font-semibold">✓ Restablecida</span>`}
         </div>
       `).join('');
     }
@@ -2370,7 +2172,7 @@
       });
       saveAppState();
       renderOwnerConsole();
-      showToast(`Habilitado el cambio de contraseña para ${userCode}.`, 'success');
+      showToast(`Aprobado el restablecimiento de contraseña para ${userCode}.`, 'success');
     }
 
     function clearHandledPasswordRequests() {
@@ -2535,7 +2337,7 @@
       const filterSelect = document.getElementById('owner-ideas-plat-filter');
       const selectedVal = filterSelect.value || 'ALL';
 
-      filterSelect.innerHTML = `<option value="ALL">Todas las plataformas</option>` +
+      filterSelect.innerHTML = `<option value="ALL">Todas las plataformas</option><option value="GENERAL" ${selectedVal === 'GENERAL' ? 'selected' : ''}>General (Ecosistema OryonX)</option>` +
         appState.platforms.map(p => `<option value="${p.id}" ${selectedVal === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
 
       const container = document.getElementById('owner-ideas-container');
@@ -2595,7 +2397,7 @@
     // =========================================================================
     window.addEventListener('DOMContentLoaded', async () => {
       setThemeMode(appState.theme || 'light');
-      await initVisualAssets();
+      await resolveDirectAssets();
       refreshOwnerTopButton();
 
       if (appState.loggedMemberCode && getLoggedMember()) {
