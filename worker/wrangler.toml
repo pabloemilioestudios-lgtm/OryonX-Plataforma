@@ -1,0 +1,11 @@
+name = "oryonx-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+OWNER_SECRET_KEY = "ORYONX2026"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "oryonx_db"
+database_id = "REEMPLAZAR_CON_TU_DATABASE_ID"
