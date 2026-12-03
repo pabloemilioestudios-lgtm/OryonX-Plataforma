@@ -1,25 +1,556 @@
-<!DOCTYPE html>
-<html lang="es">
+import os, shutil, zipfile
+from PIL import Image
+
+base_dir = "oryonx"
+assets_dir = f"{base_dir}/assets"
+worker_src_dir = f"{base_dir}/worker/src"
+os.makedirs(assets_dir, exist_ok=True)
+os.makedirs(worker_src_dir, exist_ok=True)
+
+for src_name, dst_name in [
+    ("input_file_2.png", "logo-lineal.png"),
+    ("input_file_3.png", "carnet-referencia.png"),
+    ("input_file_4.png", "logo-3d.png"),
+]:
+    dst_path = os.path.join(assets_dir, dst_name)
+    if not os.path.exists(dst_path) and os.path.exists(src_name):
+        shutil.copyfile(src_name, dst_path)
+
+fav_path = os.path.join(assets_dir, "favicon.png")
+if not os.path.exists(fav_path) and os.path.exists("input_file_4.png"):
+    im3 = Image.open("input_file_4.png")
+    im3.resize((256, 256), Image.Resampling.LANCZOS).save(fav_path, format="PNG")
+
+# 1. schema.sql actualizado
+schema_sql = """CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    password_hash TEXT DEFAULT '',
+    can_set_password INTEGER DEFAULT 1,
+    nickname TEXT DEFAULT '',
+    avatar_url TEXT DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    target_role TEXT NOT NULL,
+    target_user_id TEXT DEFAULT '',
+    message TEXT NOT NULL,
+    related_user_id TEXT DEFAULT '',
+    type TEXT DEFAULT 'INFO',
+    resolved INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS announcements (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    version TEXT DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS announcement_comments (
+    id TEXT PRIMARY KEY,
+    announcement_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    comment TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS platforms (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'TRABAJANDO EN ELLA',
+    version TEXT NOT NULL DEFAULT 'v1.0.0',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ideas (
+    id TEXT PRIMARY KEY,
+    platform_id TEXT NOT NULL,
+    platform_name TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+"""
+
+with open(f"{base_dir}/worker/schema.sql", "w", encoding="utf-8") as f:
+    f.write(schema_sql)
+
+# 2. wrangler.toml con el UUID real de oryonx_db
+wrangler_toml = """name = "oryonx-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+OWNER_SECRET_KEY = "ORX-000-1111-2222-3-1234"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "oryonx_db"
+database_id = "ea15b503-8533-402e-b446-07243b3f7662"
+"""
+
+with open(f"{base_dir}/worker/wrangler.toml", "w", encoding="utf-8") as f:
+    f.write(wrangler_toml)
+
+# 3. worker/src/index.js completo con soporte para login, contraseñas, recuperación, notificaciones, anuncios, comentarios, plataformas, ideas y perfiles
+worker_js = """export default {
+    async fetch(request, env) {
+        const corsHeaders = {
+            "Access-Control-Allow-Origin": "https://pabloemilioestudios-lgtm.github.io",
+            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization"
+        };
+
+        if (request.method === "OPTIONS") {
+            return new Response(null, { headers: corsHeaders });
+        }
+
+        const url = new URL(request.url);
+        const path = url.pathname;
+
+        try {
+            // Limpiar cualquier registro antiguo del Owner en la tabla de miembros
+            await env.DB.prepare("DELETE FROM users WHERE id = 'ORX-OWNER-001' OR role = 'OWNER'").run();
+
+            // --- AUTH & CONTRASEÑAS ---
+            if (request.method === "POST" && path === "/auth/check") {
+                const body = await request.json();
+                const id = (body.id || "").trim().toUpperCase();
+                if (!id) return jsonResponse({ error: "Código requerido" }, 400, corsHeaders);
+
+                const user = await env.DB.prepare(
+                    "SELECT id, name, role, password_hash, can_set_password, nickname, avatar_url FROM users WHERE id = ?"
+                ).bind(id).first();
+
+                if (!user) {
+                    return jsonResponse({ exists: false }, 404, corsHeaders);
+                }
+
+                const needsPassword = Number(user.can_set_password) === 1 || !user.password_hash;
+                return jsonResponse({
+                    exists: true,
+                    needsPassword,
+                    user: {
+                        id: user.id,
+                        name: user.name,
+                        role: user.role,
+                        nickname: user.nickname || "",
+                        avatar_url: user.avatar_url || ""
+                    }
+                }, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/auth/set-password") {
+                const body = await request.json();
+                const id = (body.id || "").trim().toUpperCase();
+                const passwordHash = (body.passwordHash || "").trim();
+
+                if (!id || !passwordHash) {
+                    return jsonResponse({ error: "Datos incompletos" }, 400, corsHeaders);
+                }
+
+                const user = await env.DB.prepare(
+                    "SELECT id, name, role, can_set_password, password_hash, nickname, avatar_url FROM users WHERE id = ?"
+                ).bind(id).first();
+
+                if (!user) return jsonResponse({ error: "Usuario no encontrado" }, 404, corsHeaders);
+
+                const allowed = Number(user.can_set_password) === 1 || !user.password_hash;
+                if (!allowed) {
+                    return jsonResponse({ error: "Este usuario ya tiene contraseña activa. Solicita restablecimiento." }, 403, corsHeaders);
+                }
+
+                await env.DB.prepare(
+                    "UPDATE users SET password_hash = ?, can_set_password = 0 WHERE id = ?"
+                ).bind(passwordHash, id).run();
+
+                await env.DB.prepare(
+                    "UPDATE notifications SET resolved = 1 WHERE related_user_id = ? AND type = 'PASSWORD_RESET'"
+                ).bind(id).run();
+
+                return jsonResponse({
+                    ok: true,
+                    user: {
+                        id: user.id,
+                        name: user.name,
+                        role: user.role,
+                        nickname: user.nickname || "",
+                        avatar_url: user.avatar_url || ""
+                    }
+                }, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/auth/login") {
+                const body = await request.json();
+                const id = (body.id || "").trim().toUpperCase();
+                const passwordHash = (body.passwordHash || "").trim();
+
+                const user = await env.DB.prepare(
+                    "SELECT id, name, role, password_hash, can_set_password, nickname, avatar_url FROM users WHERE id = ?"
+                ).bind(id).first();
+
+                if (!user) return jsonResponse({ error: "Código de carnet no encontrado" }, 404, corsHeaders);
+                if (Number(user.can_set_password) === 1 || !user.password_hash) {
+                    return jsonResponse({ error: "Debes crear tu contraseña primero", needsPassword: true }, 403, corsHeaders);
+                }
+                if (user.password_hash !== passwordHash) {
+                    return jsonResponse({ error: "Contraseña incorrecta" }, 401, corsHeaders);
+                }
+
+                return jsonResponse({
+                    ok: true,
+                    user: {
+                        id: user.id,
+                        name: user.name,
+                        role: user.role,
+                        nickname: user.nickname || "",
+                        avatar_url: user.avatar_url || ""
+                    }
+                }, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/auth/forgot") {
+                const body = await request.json();
+                const id = (body.id || "").trim().toUpperCase();
+                const user = await env.DB.prepare("SELECT id, name FROM users WHERE id = ?").bind(id).first();
+
+                if (!user) return jsonResponse({ error: "Código no registrado" }, 404, corsHeaders);
+
+                const notifId = "NTF-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+                const msg = `${user.name} ${user.id} SOLICITO CAMBIAR SU CONTRASEÑA`;
+
+                await env.DB.prepare(
+                    "INSERT INTO notifications (id, target_role, message, related_user_id, type, resolved) VALUES (?, 'OWNER', ?, ?, 'PASSWORD_RESET', 0)"
+                ).bind(notifId, msg, user.id).run();
+
+                return jsonResponse({ ok: true, message: "Solicitud enviada al Owner" }, 201, corsHeaders);
+            }
+
+            // --- USUARIOS / PERFIL ---
+            if (request.method === "GET" && path === "/users") {
+                const { results } = await env.DB.prepare(
+                    "SELECT id, name, role, can_set_password, nickname, avatar_url, created_at FROM users ORDER BY created_at DESC"
+                ).all();
+                return jsonResponse(results, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/users") {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+
+                const body = await request.json();
+                const id = (body.id || "").trim().toUpperCase();
+                const name = (body.name || "").trim();
+                const role = (body.role || "MEMBER").trim().toUpperCase();
+
+                if (!id || !name || role === "OWNER") {
+                    return jsonResponse({ error: "Datos inválidos" }, 400, corsHeaders);
+                }
+
+                const existing = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(id).first();
+                if (existing) return jsonResponse({ error: "El ID ya existe" }, 409, corsHeaders);
+
+                await env.DB.prepare(
+                    "INSERT INTO users (id, name, role, password_hash, can_set_password) VALUES (?, ?, ?, '', 1)"
+                ).bind(id, name, role).run();
+
+                return jsonResponse({ id, name, role, can_set_password: 1 }, 201, corsHeaders);
+            }
+
+            if (request.method === "PUT" && path.startsWith("/users/") && path.endsWith("/profile")) {
+                const id = decodeURIComponent(path.replace("/users/", "").replace("/profile", "")).trim().toUpperCase();
+                const body = await request.json();
+                const name = (body.name || "").trim();
+                const nickname = (body.nickname || "").trim();
+                const avatarUrl = (body.avatar_url || "").trim();
+
+                if (!name) return jsonResponse({ error: "El nombre es obligatorio" }, 400, corsHeaders);
+
+                await env.DB.prepare(
+                    "UPDATE users SET name = ?, nickname = ?, avatar_url = ? WHERE id = ?"
+                ).bind(name, nickname, avatarUrl, id).run();
+
+                const updated = await env.DB.prepare(
+                    "SELECT id, name, role, nickname, avatar_url FROM users WHERE id = ?"
+                ).bind(id).first();
+
+                return jsonResponse({ ok: true, user: updated }, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path.startsWith("/users/") && path.endsWith("/enable-reset")) {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+
+                const id = decodeURIComponent(path.replace("/users/", "").replace("/enable-reset", "")).trim().toUpperCase();
+                await env.DB.prepare(
+                    "UPDATE users SET password_hash = '', can_set_password = 1 WHERE id = ?"
+                ).bind(id).run();
+
+                await env.DB.prepare(
+                    "UPDATE notifications SET resolved = 1 WHERE related_user_id = ? AND type = 'PASSWORD_RESET'"
+                ).bind(id).run();
+
+                const notifId = "NTF-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+                await env.DB.prepare(
+                    "INSERT INTO notifications (id, target_role, target_user_id, message, type, resolved) VALUES (?, 'MEMBER', ?, 'El Owner habilitó el cambio de contraseña para tu carnet.', 'RESET_APPROVED', 0)"
+                ).bind(notifId, id).run();
+
+                return jsonResponse({ ok: true, id }, 200, corsHeaders);
+            }
+
+            if (request.method === "DELETE" && path.startsWith("/users/")) {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+
+                const id = decodeURIComponent(path.replace("/users/", "")).trim().toUpperCase();
+                await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id).run();
+                return jsonResponse({ deleted: id }, 200, corsHeaders);
+            }
+
+            // --- NOTIFICACIONES ---
+            if (request.method === "GET" && path === "/notifications") {
+                const role = (url.searchParams.get("role") || "MEMBER").toUpperCase();
+                const userId = (url.searchParams.get("userId") || "").toUpperCase();
+
+                if (role === "OWNER") {
+                    if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+                    const { results } = await env.DB.prepare(
+                        "SELECT * FROM notifications WHERE target_role = 'OWNER' ORDER BY created_at DESC LIMIT 40"
+                    ).all();
+                    return jsonResponse(results, 200, corsHeaders);
+                } else {
+                    const { results } = await env.DB.prepare(
+                        "SELECT * FROM notifications WHERE target_role = 'MEMBER' AND (target_user_id = '' OR target_user_id = ?) ORDER BY created_at DESC LIMIT 30"
+                    ).bind(userId).all();
+                    return jsonResponse(results, 200, corsHeaders);
+                }
+            }
+
+            // --- ANUNCIOS Y COMENTARIOS ---
+            if (request.method === "GET" && path === "/announcements") {
+                const { results: anns } = await env.DB.prepare(
+                    "SELECT * FROM announcements ORDER BY created_at DESC"
+                ).all();
+                const { results: comms } = await env.DB.prepare(
+                    "SELECT * FROM announcement_comments ORDER BY created_at ASC"
+                ).all();
+
+                const merged = anns.map(a => ({
+                    ...a,
+                    comments: comms.filter(c => c.announcement_id === a.id)
+                }));
+                return jsonResponse(merged, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/announcements") {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+
+                const body = await request.json();
+                const title = (body.title || "").trim();
+                const text = (body.body || "").trim();
+                const version = (body.version || "").trim();
+
+                if (!title || !text) return jsonResponse({ error: "Título y contenido requeridos" }, 400, corsHeaders);
+
+                const id = "ANN-" + Date.now();
+                await env.DB.prepare(
+                    "INSERT INTO announcements (id, title, body, version) VALUES (?, ?, ?, ?)"
+                ).bind(id, title, text, version).run();
+
+                const notifId = "NTF-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+                await env.DB.prepare(
+                    "INSERT INTO notifications (id, target_role, target_user_id, message, type) VALUES (?, 'MEMBER', '', ?, 'ANNOUNCEMENT')"
+                ).bind(notifId, `Nuevo anuncio: ${title} ${version ? '(' + version + ')' : ''}`).run();
+
+                return jsonResponse({ ok: true, id }, 201, corsHeaders);
+            }
+
+            if (request.method === "DELETE" && path.startsWith("/announcements/")) {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+                const id = decodeURIComponent(path.replace("/announcements/", "")).trim();
+                await env.DB.prepare("DELETE FROM announcement_comments WHERE announcement_id = ?").bind(id).run();
+                await env.DB.prepare("DELETE FROM announcements WHERE id = ?").bind(id).run();
+                return jsonResponse({ deleted: id }, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path.startsWith("/announcements/") && path.endsWith("/comments")) {
+                const annId = decodeURIComponent(path.replace("/announcements/", "").replace("/comments", "")).trim();
+                const body = await request.json();
+                const userId = (body.userId || "").trim();
+                const userName = (body.userName || "Miembro").trim();
+                const comment = (body.comment || "").trim();
+
+                if (!comment) return jsonResponse({ error: "Comentario vacío" }, 400, corsHeaders);
+
+                const id = "COM-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+                await env.DB.prepare(
+                    "INSERT INTO announcement_comments (id, announcement_id, user_id, user_name, comment) VALUES (?, ?, ?, ?, ?)"
+                ).bind(id, annId, userId, userName, comment).run();
+
+                return jsonResponse({ ok: true, id }, 201, corsHeaders);
+            }
+
+            // --- PLATAFORMAS ---
+            if (request.method === "GET" && path === "/platforms") {
+                const { results } = await env.DB.prepare(
+                    "SELECT * FROM platforms ORDER BY created_at DESC"
+                ).all();
+                return jsonResponse(results, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/platforms") {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+
+                const body = await request.json();
+                const name = (body.name || "").trim();
+                const description = (body.description || "").trim();
+                const status = (body.status || "TRABAJANDO EN ELLA").trim().toUpperCase();
+                const version = (body.version || "v1.0.0").trim();
+
+                if (!name) return jsonResponse({ error: "Nombre de plataforma requerido" }, 400, corsHeaders);
+
+                const id = "PLT-" + Date.now();
+                await env.DB.prepare(
+                    "INSERT INTO platforms (id, name, description, status, version) VALUES (?, ?, ?, ?, ?)"
+                ).bind(id, name, description, status, version).run();
+
+                return jsonResponse({ ok: true, id }, 201, corsHeaders);
+            }
+
+            if (request.method === "PUT" && path.startsWith("/platforms/")) {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+                const id = decodeURIComponent(path.replace("/platforms/", "")).trim();
+                const body = await request.json();
+                const status = (body.status || "LISTA").trim().toUpperCase();
+                const version = (body.version || "v1.0.0").trim();
+
+                await env.DB.prepare(
+                    "UPDATE platforms SET status = ?, version = ? WHERE id = ?"
+                ).bind(status, version, id).run();
+
+                return jsonResponse({ ok: true, id }, 200, corsHeaders);
+            }
+
+            if (request.method === "DELETE" && path.startsWith("/platforms/")) {
+                if (!isAuthorized(request, env)) return jsonResponse({ error: "No autorizado" }, 401, corsHeaders);
+                const id = decodeURIComponent(path.replace("/platforms/", "")).trim();
+                await env.DB.prepare("DELETE FROM ideas WHERE platform_id = ?").bind(id).run();
+                await env.DB.prepare("DELETE FROM platforms WHERE id = ?").bind(id).run();
+                return jsonResponse({ deleted: id }, 200, corsHeaders);
+            }
+
+            // --- IDEAS ---
+            if (request.method === "GET" && path === "/ideas") {
+                const { results } = await env.DB.prepare(
+                    "SELECT * FROM ideas ORDER BY created_at DESC"
+                ).all();
+                return jsonResponse(results, 200, corsHeaders);
+            }
+
+            if (request.method === "POST" && path === "/ideas") {
+                const body = await request.json();
+                const platformId = (body.platformId || "").trim();
+                const userId = (body.userId || "").trim();
+                const userName = (body.userName || "Miembro").trim();
+                const title = (body.title || "").trim();
+                const detail = (body.detail || "").trim();
+
+                if (!platformId || !title || !detail) {
+                    return jsonResponse({ error: "Selecciona una plataforma y completa tu idea" }, 400, corsHeaders);
+                }
+
+                const plat = await env.DB.prepare("SELECT id, name FROM platforms WHERE id = ?").bind(platformId).first();
+                if (!plat) {
+                    return jsonResponse({ error: "La plataforma seleccionada no existe" }, 404, corsHeaders);
+                }
+
+                const id = "IDEA-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+                await env.DB.prepare(
+                    "INSERT INTO ideas (id, platform_id, platform_name, user_id, user_name, title, detail) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                ).bind(id, plat.id, plat.name, userId, userName, title, detail).run();
+
+                const notifId = "NTF-" + Date.now() + "-" + Math.floor(Math.random() * 999);
+                await env.DB.prepare(
+                    "INSERT INTO notifications (id, target_role, message, type) VALUES (?, 'OWNER', ?, 'NEW_IDEA')"
+                ).bind(notifId, `${userName} (${userId}) publicó una idea para ${plat.name}: "${title}"`).run();
+
+                return jsonResponse({ ok: true, id }, 201, corsHeaders);
+            }
+
+            return jsonResponse({ error: "Ruta no encontrada" }, 404, corsHeaders);
+        } catch (err) {
+            return jsonResponse({ error: err.message }, 500, corsHeaders);
+        }
+    }
+};
+
+function isAuthorized(request, env) {
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.replace(/^Bearer\\s+/i, "").trim();
+    const expected = env.OWNER_SECRET_KEY || "ORX-000-1111-2222-3-1234";
+    return token.length > 0 && token === expected;
+}
+
+function jsonResponse(data, status, headers) {
+    return new Response(JSON.stringify(data), {
+        status,
+        headers: {
+            "Content-Type": "application/json",
+            ...headers
+        }
+    });
+}
+"""
+
+with open(f"{base_dir}/worker/src/index.js", "w", encoding="utf-8") as f:
+    f.write(worker_js)
+
+# 4. index.html completo
+index_html = """<!DOCTYPE html>
+<html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OryonX | Carnet Digital y Control de Acceso</title>
+    <title>OryonX | Plataforma Corporativa</title>
     <link rel="icon" type="image/png" href="assets/favicon.png">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
     <style>
         :root {
-            --bg-cream: #f4efe8;
-            --bg-cream-deep: #e8dfd2;
+            --bg-main: #f4efe8;
+            --bg-deep: #e8dfd2;
             --surface: #ffffff;
+            --surface-soft: #faf7f2;
             --navy: #0e1a36;
             --copper: #c6927c;
-            --text-muted: #5b6373;
+            --text-main: #0e1a36;
+            --text-muted: #5d6475;
             --border-soft: #ddd2c3;
             --success: #15803d;
+            --warning: #b45309;
             --danger: #b91c1c;
+            --shadow-card: 0 18px 40px rgba(14, 26, 54, 0.12);
+        }
+
+        html[data-theme="dark"] {
+            --bg-main: #090e1c;
+            --bg-deep: #060a14;
+            --surface: #111a2e;
+            --surface-soft: #16223b;
+            --navy: #f3ede4;
+            --copper: #d49b83;
+            --text-main: #f3ede4;
+            --text-muted: #9aa5bd;
+            --border-soft: #243352;
+            --shadow-card: 0 20px 44px rgba(0, 0, 0, 0.45);
         }
 
         * {
@@ -29,252 +560,481 @@
         }
 
         body {
-            background: radial-gradient(circle at top, #f8f5f0 0%, var(--bg-cream) 58%, var(--bg-cream-deep) 100%);
-            color: var(--navy);
+            background: radial-gradient(circle at top, var(--bg-main) 0%, var(--bg-deep) 100%);
+            color: var(--text-main);
             font-family: 'Inter', sans-serif;
             min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .hidden { display: none !important; }
+
+        /* --- BOTÓN FLOTANTE OWNER ESQUINA SUPERIOR DERECHA --- */
+        .owner-corner-btn {
+            position: fixed;
+            top: 14px;
+            right: 16px;
+            z-index: 900;
+            background: #0e1a36;
+            color: #f6f2ec;
+            border: 1px solid rgba(198, 146, 124, 0.5);
+            padding: 0.48rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            box-shadow: 0 8px 20px rgba(14, 26, 54, 0.22);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .owner-corner-btn:hover {
+            transform: translateY(-1px);
+            background: #172a54;
+        }
+
+        .owner-corner-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--copper);
+        }
+
+        /* --- ANIMACIÓN DE BIENVENIDA CON LOGO LINEAL --- */
+        .welcome-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            background: radial-gradient(circle at center, #fbf8f3 0%, #ece3d6 100%);
             display: flex;
             flex-direction: column;
-        }
-
-        .topbar {
-            background: rgba(248, 245, 240, 0.94);
-            backdrop-filter: blur(8px);
-            border-bottom: 1px solid var(--border-soft);
-            padding: 0.85rem 1.75rem;
-            display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            flex-wrap: wrap;
-            gap: 1rem;
+            text-align: center;
+            padding: 2rem;
+            animation: overlayFadeOut 0.6s ease 2.3s forwards;
         }
 
-        .brand-box {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .brand-box img {
-            height: 42px;
-            width: 42px;
-            border-radius: 10px;
+        .welcome-logo-anim {
+            width: 124px;
+            height: 124px;
+            border-radius: 24px;
             object-fit: cover;
+            box-shadow: 0 18px 40px rgba(14, 26, 54, 0.16);
+            animation: logoPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        .brand-title {
+        .welcome-title {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 1.55rem;
+            font-size: 2.3rem;
             font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--navy);
+            color: #0e1a36;
+            letter-spacing: 3px;
+            margin-top: 1.1rem;
+            opacity: 0;
+            animation: textRise 0.7s ease 0.35s forwards;
         }
 
-        .brand-title span {
-            color: var(--copper);
+        .welcome-sub {
+            color: #5d6475;
+            font-size: 0.95rem;
+            margin-top: 0.3rem;
+            opacity: 0;
+            animation: textRise 0.7s ease 0.55s forwards;
         }
 
-        .nav-menu {
+        @keyframes logoPop {
+            0% { opacity: 0; transform: scale(0.72) rotate(-4deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        @keyframes textRise {
+            0% { opacity: 0; transform: translateY(12px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes overlayFadeOut {
+            to { opacity: 0; visibility: hidden; pointer-events: none; }
+        }
+
+        /* --- PANTALLA DE LOGIN / CREAR CONTRASEÑA --- */
+        .auth-screen {
+            min-height: 100vh;
             display: flex;
-            gap: 0.45rem;
-            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
         }
 
-        .nav-tab {
-            background: transparent;
-            border: 1px solid transparent;
-            color: var(--text-muted);
-            padding: 0.55rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.88rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .nav-tab:hover {
-            color: var(--navy);
-            background: rgba(14, 26, 54, 0.05);
-        }
-
-        .nav-tab.active {
-            background: var(--navy);
-            color: #f8f5f0;
-            border-color: var(--navy);
-        }
-
-        .main-wrap {
-            max-width: 1060px;
+        .auth-box {
             width: 100%;
-            margin: 2rem auto;
-            padding: 0 1.25rem;
-            flex: 1;
+            max-width: 430px;
+            background: var(--surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 22px;
+            padding: 2.1rem;
+            box-shadow: var(--shadow-card);
+            text-align: center;
         }
 
-        .view-panel {
-            display: none;
-            animation: fadeIn 0.25s ease;
+        .auth-logo {
+            width: 68px;
+            height: 68px;
+            border-radius: 16px;
+            object-fit: cover;
+            margin-bottom: 0.85rem;
+            border: 1px solid var(--border-soft);
         }
 
-        .view-panel.active {
+        .auth-box h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.95rem;
+            letter-spacing: 1.5px;
+            color: var(--text-main);
+        }
+
+        .auth-box p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin: 0.35rem 0 1.4rem;
+        }
+
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            text-align: left;
+        }
+
+        .label-sm {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
             display: block;
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .panel-head {
-            text-align: center;
-            margin-bottom: 1.75rem;
-        }
-
-        .panel-head h1 {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 2.1rem;
-            font-weight: 700;
-            color: var(--navy);
-        }
-
-        .panel-head p {
-            color: var(--text-muted);
-            font-size: 0.94rem;
-            margin-top: 0.25rem;
-        }
-
-        .card-search-bar {
-            max-width: 480px;
-            margin: 0 auto 1.75rem;
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        .input-field, .select-field {
+        .input-field, .select-field, .textarea-field {
             width: 100%;
-            background: var(--surface);
-            border: 1px solid #d4c8b8;
-            color: var(--navy);
-            padding: 0.7rem 0.95rem;
-            border-radius: 8px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-soft);
+            color: var(--text-main);
+            padding: 0.72rem 0.95rem;
+            border-radius: 10px;
             font-size: 0.92rem;
+            font-family: inherit;
             outline: none;
+            transition: border-color 0.2s ease;
         }
 
-        .input-field:focus, .select-field:focus {
-            border-color: var(--navy);
+        .input-field:focus, .select-field:focus, .textarea-field:focus {
+            border-color: var(--copper);
+        }
+
+        .mono-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            letter-spacing: 0.6px;
         }
 
         .btn {
             border: none;
-            border-radius: 8px;
-            padding: 0.7rem 1.2rem;
+            border-radius: 10px;
+            padding: 0.74rem 1.15rem;
             font-weight: 600;
             font-size: 0.88rem;
             cursor: pointer;
             transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
         }
 
-        .btn-navy {
-            background: var(--navy);
-            color: #f8f5f0;
+        .btn-primary {
+            background: #0e1a36;
+            color: #f6f2ec;
         }
 
-        .btn-navy:hover {
-            background: #172952;
+        .btn-primary:hover {
+            background: #172b59;
+        }
+
+        .btn-copper {
+            background: var(--copper);
+            color: #0e1a36;
+            font-weight: 700;
         }
 
         .btn-outline {
-            background: var(--surface);
-            color: var(--navy);
-            border: 1px solid #cfc2b1;
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-soft);
         }
 
         .btn-outline:hover {
-            border-color: var(--navy);
+            border-color: var(--copper);
         }
 
         .btn-danger {
-            background: rgba(185, 28, 28, 0.1);
+            background: rgba(185, 28, 28, 0.12);
             color: var(--danger);
-            border: 1px solid rgba(185, 28, 28, 0.28);
-            padding: 0.4rem 0.75rem;
+            border: 1px solid rgba(185, 28, 28, 0.25);
+            padding: 0.38rem 0.7rem;
             font-size: 0.78rem;
         }
 
         .btn-danger:hover {
             background: var(--danger);
-            color: #ffffff;
+            color: #fff;
         }
 
         .btn-sm {
-            padding: 0.42rem 0.8rem;
+            padding: 0.42rem 0.78rem;
             font-size: 0.8rem;
         }
 
-        .w-full {
-            width: 100%;
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--copper);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 0.35rem;
         }
 
-        .hidden {
-            display: none !important;
+        .link-btn:hover {
+            text-decoration: underline;
         }
 
-        .card-stage {
+        /* --- LAYOUT PRINCIPAL CON BARRA VERTICAL ANIMADA --- */
+        .app-shell {
             display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 0.5rem 0 1.5rem;
+            min-height: 100vh;
         }
 
-        .oryonx-pass {
+        .sidebar {
+            width: 74px;
+            background: var(--surface);
+            border-right: 1px solid var(--border-soft);
+            padding: 1.1rem 0.65rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 200;
+            overflow: hidden;
+        }
+
+        .sidebar.expanded {
+            width: 245px;
+        }
+
+        .sidebar-top {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .sidebar-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-soft);
+            color: var(--text-main);
+            border-radius: 12px;
+            padding: 0.55rem;
+            cursor: pointer;
+            margin-bottom: 0.75rem;
+        }
+
+        .sidebar-toggle img {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: 2px;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translateX(-8px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .sidebar.expanded .sidebar-brand-text {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .side-item {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.72rem 0.82rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background 0.2s ease, color 0.2s ease, transform 0.25s ease;
+        }
+
+        .side-item:hover {
+            background: var(--surface-soft);
+            color: var(--text-main);
+        }
+
+        .side-item.active {
+            background: #0e1a36;
+            color: #f6f2ec;
+        }
+
+        .side-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .side-label {
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: opacity 0.28s ease, transform 0.28s ease;
+        }
+
+        .sidebar.expanded .side-label {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .sidebar.expanded .side-item:nth-child(2) .side-label { transition-delay: 0.03s; }
+        .sidebar.expanded .side-item:nth-child(3) .side-label { transition-delay: 0.06s; }
+        .sidebar.expanded .side-item:nth-child(4) .side-label { transition-delay: 0.09s; }
+        .sidebar.expanded .side-item:nth-child(5) .side-label { transition-delay: 0.12s; }
+        .sidebar.expanded .side-item:nth-child(6) .side-label { transition-delay: 0.15s; }
+
+        .notif-pill {
+            margin-left: auto;
+            background: var(--copper);
+            color: #0e1a36;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.12rem 0.45rem;
+            border-radius: 999px;
+        }
+
+        /* --- ÁREA DE CONTENIDO --- */
+        .workspace {
+            flex: 1;
+            padding: 1.6rem 2rem 3rem;
+            max-width: 1220px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .view-section {
+            display: none;
+            animation: sectionFade 0.25s ease;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes sectionFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            margin-bottom: 1.5rem;
+            padding-right: 120px;
+        }
+
+        .section-header h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* --- DASHBOARD PRINCIPAL: CARNET MEDIANO EN ESQUINA + WIDGETS --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 390px 1fr;
+            gap: 1.4rem;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Carnet mediano en la esquina superior izquierda */
+        .mini-pass-card {
             position: relative;
             width: 100%;
-            max-width: 660px;
             aspect-ratio: 1.586 / 1;
-            background: linear-gradient(145deg, #fbf8f3 0%, #f3ede4 58%, #e9dfd1 100%);
-            border-radius: 24px;
-            border: 1px solid #dfd3c3;
-            box-shadow: 0 24px 48px rgba(14, 26, 54, 0.15);
+            background: linear-gradient(145deg, #fbf8f3 0%, #f1e9de 58%, #e5dacb 100%);
+            color: #0e1a36;
+            border-radius: 20px;
+            border: 1px solid #d8cab7;
+            box-shadow: 0 18px 36px rgba(14, 26, 54, 0.16);
             overflow: hidden;
-            padding: 5.5% 6.2%;
+            padding: 1.15rem 1.3rem;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
 
-        .oryonx-pass::before {
+        .mini-pass-card::before {
             content: "";
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
+            top: 0; left: 0; right: 0;
             height: 4px;
-            background: linear-gradient(90deg, var(--navy) 0%, var(--copper) 65%, var(--navy) 100%);
-            z-index: 3;
+            background: linear-gradient(90deg, #0e1a36, #c6927c, #0e1a36);
         }
 
-        .pass-watermark {
+        .mini-pass-watermark {
             position: absolute;
             inset: 0;
             display: flex;
             justify-content: center;
             align-items: center;
             pointer-events: none;
-            z-index: 1;
         }
 
-        .pass-watermark img {
+        .mini-pass-watermark img {
             width: 44%;
-            height: auto;
-            object-fit: contain;
-            opacity: 0.22;
+            opacity: 0.2;
         }
 
-        .pass-top-row {
+        .mini-pass-top {
             position: relative;
             z-index: 2;
             display: flex;
@@ -282,492 +1042,686 @@
             align-items: flex-start;
         }
 
-        .pass-brand-badge {
+        .mini-pass-brand {
             display: flex;
             align-items: center;
-            gap: 0.7rem;
+            gap: 0.55rem;
         }
 
-        .pass-logo-img {
-            width: clamp(44px, 8.5vw, 68px);
-            height: clamp(44px, 8.5vw, 68px);
-            border-radius: 12px;
+        .mini-pass-brand img {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
             object-fit: cover;
-            border: 1px solid rgba(14, 26, 54, 0.12);
-            background: #ffffff;
+            background: #fff;
         }
 
-        .pass-brand-meta {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .pass-brand-name {
+        .mini-pass-brand strong {
             font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(1rem, 2.2vw, 1.45rem);
+            font-size: 1.05rem;
+            letter-spacing: 2px;
+            display: block;
+            color: #0e1a36;
+        }
+
+        .mini-pass-brand span {
+            font-size: 0.6rem;
             font-weight: 700;
-            letter-spacing: 2.5px;
-            color: var(--navy);
-            line-height: 1.05;
-        }
-
-        .pass-brand-sub {
-            font-size: clamp(0.58rem, 1.05vw, 0.72rem);
-            font-weight: 600;
-            letter-spacing: 1.6px;
+            letter-spacing: 1.3px;
+            color: #c6927c;
             text-transform: uppercase;
-            color: var(--copper);
-            margin-top: 2px;
         }
 
-        .pass-qr-box {
+        .mini-pass-qr {
             background: #ffffff;
-            padding: 6px;
-            border-radius: 10px;
-            border: 1px solid rgba(14, 26, 54, 0.16);
-            box-shadow: 0 6px 16px rgba(14, 26, 54, 0.08);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid rgba(14, 26, 54, 0.15);
         }
 
-        .pass-bottom-row {
+        .mini-pass-bottom {
             position: relative;
             z-index: 2;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            gap: 1rem;
+            gap: 0.6rem;
         }
 
-        .pass-holder-block {
+        .mini-pass-holder {
             display: flex;
-            flex-direction: column;
-            gap: 0.18rem;
+            align-items: center;
+            gap: 0.6rem;
         }
 
-        .pass-holder-name {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(1.05rem, 2.5vw, 1.6rem);
+        .mini-pass-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #c6927c;
+            background: #0e1a36;
+            color: #f6f2ec;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-weight: 700;
-            color: var(--navy);
-            letter-spacing: 1px;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .mini-pass-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.08rem;
+            font-weight: 700;
             text-transform: uppercase;
+            color: #0e1a36;
             line-height: 1.05;
         }
 
-        .pass-holder-id {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: clamp(0.65rem, 1.25vw, 0.82rem);
-            color: var(--text-muted);
-            letter-spacing: 0.5px;
-        }
-
-        .pass-role-pill {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: clamp(1.05rem, 2.4vw, 1.55rem);
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--navy);
-            text-transform: uppercase;
-            border-bottom: 2px solid var(--copper);
-            padding-bottom: 2px;
-            line-height: 1;
-        }
-
-        .scanner-box {
-            max-width: 500px;
-            margin: 0 auto;
-            background: var(--surface);
-            border: 1px solid var(--border-soft);
-            border-radius: 16px;
-            padding: 1.4rem;
-            text-align: center;
-            box-shadow: 0 12px 28px rgba(14, 26, 54, 0.06);
-        }
-
-        #reader {
-            width: 100%;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 1rem;
-            background: #0e1a36;
-        }
-
-        .scanner-actions {
-            display: flex;
-            justify-content: center;
-            gap: 0.65rem;
-            flex-wrap: wrap;
-        }
-
-        .scanner-upload-note {
-            margin-top: 0.85rem;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-
-        .scan-feedback {
-            max-width: 500px;
-            margin: 1.25rem auto 0;
-            background: var(--surface);
-            border: 1.5px solid var(--success);
-            border-radius: 16px;
-            padding: 1.35rem;
-            text-align: center;
-        }
-
-        .scan-feedback.denied {
-            border-color: var(--danger);
-        }
-
-        .badge-status {
-            display: inline-block;
-            padding: 0.25rem 0.8rem;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 700;
-            background: rgba(21, 128, 61, 0.12);
-            color: var(--success);
-            margin-bottom: 0.6rem;
-        }
-
-        .scan-feedback.denied .badge-status {
-            background: rgba(185, 28, 28, 0.12);
-            color: var(--danger);
-        }
-
-        .scan-name {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.65rem;
-            color: var(--navy);
-        }
-
-        .scan-role {
-            font-size: 0.85rem;
+        .mini-pass-nick {
+            font-size: 0.7rem;
+            color: #7c5848;
             font-weight: 600;
-            color: var(--text-muted);
-            margin: 0.25rem 0 0.8rem;
         }
 
-        .scan-id-pill {
-            display: inline-block;
+        .mini-pass-id {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            background: var(--bg-cream);
-            color: var(--navy);
-            padding: 0.4rem 0.85rem;
-            border-radius: 6px;
-            border: 1px solid var(--border-soft);
+            font-size: 0.68rem;
+            color: #5b6373;
         }
 
-        .auth-card {
-            max-width: 420px;
-            margin: 0 auto;
+        .mini-pass-role {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            color: #0e1a36;
+            border-bottom: 2px solid #c6927c;
+            padding-bottom: 1px;
+        }
+
+        /* Widgets dinámicos */
+        .widgets-column {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .widget-card {
             background: var(--surface);
             border: 1px solid var(--border-soft);
-            border-radius: 16px;
-            padding: 1.85rem;
-            text-align: center;
-            box-shadow: 0 12px 28px rgba(14, 26, 54, 0.06);
+            border-radius: 18px;
+            padding: 1.25rem;
+            box-shadow: 0 8px 24px rgba(14, 26, 54, 0.05);
         }
 
-        .auth-card h3 {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.55rem;
-            color: var(--navy);
-            margin-bottom: 0.35rem;
+        .widget-kicker {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--copper);
+            margin-bottom: 0.45rem;
         }
 
-        .auth-card p {
+        .clock-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .clock-date {
+            font-size: 0.82rem;
             color: var(--text-muted);
-            font-size: 0.88rem;
-            margin-bottom: 1.15rem;
+            margin-top: 0.2rem;
+            text-transform: capitalize;
         }
 
-        .auth-stack {
+        .stat-big {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .quick-note-area {
+            width: 100%;
+            min-height: 76px;
+            resize: none;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 0.6rem;
+            color: var(--text-main);
+            font-size: 0.84rem;
+            font-family: inherit;
+        }
+
+        /* --- TARJETAS DE CONTENIDO GENERAL --- */
+        .card-panel {
+            background: var(--surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 18px;
+            padding: 1.4rem;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 8px 24px rgba(14, 26, 54, 0.05);
+        }
+
+        .card-panel h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.45rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .badge-pill {
+            display: inline-block;
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-lista { background: rgba(21, 128, 61, 0.14); color: var(--success); }
+        .status-trabajando { background: rgba(180, 83, 9, 0.14); color: var(--warning); }
+        .status-actualizando { background: rgba(198, 146, 124, 0.25); color: #8c533c; }
+
+        .comment-list {
+            margin-top: 0.9rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid var(--border-soft);
             display: flex;
             flex-direction: column;
-            gap: 0.65rem;
+            gap: 0.55rem;
         }
 
-        .admin-layout {
+        .comment-item {
+            background: var(--surface-soft);
+            padding: 0.6rem 0.85rem;
+            border-radius: 10px;
+            font-size: 0.84rem;
+        }
+
+        .comment-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.7rem;
+        }
+
+        .platforms-grid {
             display: grid;
-            grid-template-columns: 1fr 1.35fr;
-            gap: 1.4rem;
+            grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+            gap: 1rem;
         }
 
-        @media (max-width: 820px) {
-            .admin-layout {
-                grid-template-columns: 1fr;
-            }
+        /* --- MODAL OWNER --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 14, 28, 0.72);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
         }
 
-        .surface-box {
+        .owner-modal {
+            width: 100%;
+            max-width: 980px;
+            max-height: 90vh;
+            overflow-y: auto;
             background: var(--surface);
             border: 1px solid var(--border-soft);
-            border-radius: 16px;
-            padding: 1.4rem;
-            box-shadow: 0 10px 24px rgba(14, 26, 54, 0.05);
+            border-radius: 22px;
+            padding: 1.75rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
         }
 
-        .surface-box h3 {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.4rem;
-            color: var(--navy);
-            margin-bottom: 1rem;
-        }
-
-        .surface-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.9rem;
-        }
-
-        .surface-top h3 {
-            margin-bottom: 0;
-        }
-
-        .field-group {
-            margin-bottom: 1rem;
-        }
-
-        .field-group label {
-            display: block;
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: var(--navy);
-            margin-bottom: 0.35rem;
-        }
-
-        .gen-row {
+        .owner-tabs {
             display: flex;
             gap: 0.45rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border-soft);
+            padding-bottom: 0.85rem;
+            margin-bottom: 1.25rem;
         }
 
-        .gen-row input {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 700;
-            color: var(--navy);
+        .owner-tab {
+            background: var(--surface-soft);
+            border: 1px solid var(--border-soft);
+            color: var(--text-main);
+            padding: 0.48rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
         }
 
-        .field-note {
-            display: block;
-            margin-top: 0.35rem;
-            font-size: 0.76rem;
-            color: var(--text-muted);
+        .owner-tab.active {
+            background: #0e1a36;
+            color: #f6f2ec;
+            border-color: #0e1a36;
         }
 
-        .table-wrap {
-            overflow-x: auto;
-        }
+        .owner-subview { display: none; }
+        .owner-subview.active { display: block; }
 
-        .directory-table {
+        .data-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.86rem;
+            font-size: 0.84rem;
         }
 
-        .directory-table th, .directory-table td {
-            padding: 0.7rem 0.5rem;
+        .data-table th, .data-table td {
+            padding: 0.65rem 0.5rem;
+            border-bottom: 1px solid var(--border-soft);
             text-align: left;
-            border-bottom: 1px solid #ece4d8;
         }
 
-        .directory-table th {
-            font-size: 0.74rem;
-            text-transform: uppercase;
-            color: var(--text-muted);
-        }
-
-        .directory-table code {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            color: var(--navy);
-            background: var(--bg-cream);
-            padding: 0.18rem 0.45rem;
-            border-radius: 4px;
-        }
-
-        #toast-area {
+        #toast-box {
             position: fixed;
             bottom: 18px;
             right: 18px;
+            z-index: 1500;
             display: flex;
             flex-direction: column;
             gap: 0.45rem;
-            z-index: 999;
         }
 
-        .toast-item {
-            background: var(--navy);
-            color: #f8f5f0;
+        .toast {
+            background: #0e1a36;
+            color: #f6f2ec;
             border-left: 4px solid var(--copper);
-            padding: 0.75rem 1.1rem;
-            border-radius: 8px;
-            font-size: 0.86rem;
-            box-shadow: 0 10px 24px rgba(14, 26, 54, 0.25);
+            padding: 0.72rem 1.05rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
         }
     </style>
 </head>
 <body>
 
-    <header class="topbar">
-        <div class="brand-box">
-            <img src="assets/logo-3d.png" alt="Logo OryonX">
-            <span class="brand-title">ORYON<span>X</span></span>
+    <!-- BOTÓN FLOTANTE OWNER ESQUINA SUPERIOR DERECHA -->
+    <button id="btn-open-owner-modal" class="owner-corner-btn" title="Acceso exclusivo Owner">
+        <span class="owner-corner-dot"></span>
+        <span>OWNER</span>
+    </button>
+
+    <!-- ANIMACIÓN DE BIENVENIDA CON LOGO LINEAL -->
+    <div id="welcome-overlay" class="welcome-overlay hidden">
+        <img src="assets/logo-lineal.png" alt="Logo Lineal OryonX" class="welcome-logo-anim">
+        <h1 class="welcome-title">BIENVENIDO A ORYONX</h1>
+        <p class="welcome-sub" id="welcome-user-label">Credencial verificada</p>
+    </div>
+
+    <!-- PANTALLA DE INICIO DE SESIÓN / CREAR CONTRASEÑA -->
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-box">
+            <img src="assets/logo-lineal.png" alt="OryonX" class="auth-logo">
+            <h1>ORYONX</h1>
+            <p id="auth-subtitle">Ingresa el código único de tu carnet para continuar.</p>
+
+            <!-- Paso 1: Código de Carnet -->
+            <form id="step-code-form" class="form-stack">
+                <div>
+                    <label class="label-sm" for="login-card-code">Código de Carnet</label>
+                    <input type="text" id="login-card-code" class="input-field mono-code" placeholder="Ej: ORX-2360-C2H3" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Continuar</button>
+            </form>
+
+            <!-- Paso 2A: Crear Contraseña (primer acceso o tras restablecimiento del Owner) -->
+            <form id="step-create-pass-form" class="form-stack hidden">
+                <div style="background: var(--surface-soft); padding: 0.65rem; border-radius: 10px; font-size: 0.82rem;">
+                    Hola, <strong id="create-pass-username">---</strong> (<code id="create-pass-code">---</code>). Crea tu contraseña personal:
+                </div>
+                <div>
+                    <label class="label-sm" for="new-user-pass">Nueva Contraseña</label>
+                    <input type="password" id="new-user-pass" class="input-field" minlength="4" required placeholder="Mínimo 4 caracteres">
+                </div>
+                <div>
+                    <label class="label-sm" for="confirm-user-pass">Confirmar Contraseña</label>
+                    <input type="password" id="confirm-user-pass" class="input-field" minlength="4" required placeholder="Repite tu contraseña">
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar Contraseña y Entrar</button>
+                <button type="button" class="link-btn" onclick="resetAuthSteps()">Usar otro código</button>
+            </form>
+
+            <!-- Paso 2B: Iniciar Sesión con Contraseña -->
+            <form id="step-login-pass-form" class="form-stack hidden">
+                <div style="background: var(--surface-soft); padding: 0.65rem; border-radius: 10px; font-size: 0.82rem;">
+                    Carnet: <strong id="login-pass-username">---</strong> (<code id="login-pass-code">---</code>)
+                </div>
+                <div>
+                    <label class="label-sm" for="existing-user-pass">Contraseña</label>
+                    <input type="password" id="existing-user-pass" class="input-field" required placeholder="Tu contraseña">
+                </div>
+                <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+                <button type="button" id="btn-forgot-pass" class="link-btn">Olvidé mi contraseña</button>
+                <button type="button" class="link-btn" onclick="resetAuthSteps()">Cambiar código de carnet</button>
+            </form>
         </div>
+    </div>
 
-        <nav class="nav-menu">
-            <button class="nav-tab active" data-panel="panel-card">Carnet Digital</button>
-            <button class="nav-tab" data-panel="panel-scanner">Escáner QR</button>
-            <button class="nav-tab" data-panel="panel-owner">Panel Owner</button>
-        </nav>
-    </header>
+    <!-- APLICACIÓN PRINCIPAL DEL MIEMBRO / ADMIN / STAFF -->
+    <div id="app-shell" class="app-shell hidden">
 
-    <main class="main-wrap">
+        <!-- BARRA DE TAREAS VERTICAL MINIMALISTA CON ANIMACIÓN -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-top">
+                <button id="btn-toggle-sidebar" class="sidebar-toggle" title="Expandir menú">
+                    <img src="assets/logo-3d.png" alt="OryonX">
+                    <span class="sidebar-brand-text">ORYONX</span>
+                </button>
 
-        <!-- CARNET DIGITAL -->
-        <section id="panel-card" class="view-panel active">
-            <div class="panel-head">
-                <h1>Carnet Digital OryonX</h1>
-                <p>Consulta una credencial por su ID único o muestra el pase del OWNER.</p>
+                <button class="side-item active" data-view="view-home">
+                    <span class="side-icon">⌂</span>
+                    <span class="side-label">Inicio y Carnet</span>
+                </button>
+
+                <button class="side-item" data-view="view-announcements">
+                    <span class="side-icon">✦</span>
+                    <span class="side-label">Anuncios</span>
+                </button>
+
+                <button class="side-item" data-view="view-platforms">
+                    <span class="side-icon">◈</span>
+                    <span class="side-label">Plataformas</span>
+                </button>
+
+                <button class="side-item" data-view="view-ideas">
+                    <span class="side-icon">💡</span>
+                    <span class="side-label">Ideas</span>
+                </button>
+
+                <button class="side-item" data-view="view-notifications">
+                    <span class="side-icon">🔔</span>
+                    <span class="side-label">Notificaciones</span>
+                    <span id="member-notif-badge" class="notif-pill hidden">0</span>
+                </button>
+
+                <button class="side-item" data-view="view-settings">
+                    <span class="side-icon">⚙</span>
+                    <span class="side-label">Configuración</span>
+                </button>
             </div>
 
-            <div class="card-search-bar">
-                <input type="text" id="lookup-id-input" class="input-field" value="ORX-OWNER-001" placeholder="Ej: ORX-OWNER-001">
-                <button id="btn-show-card" class="btn btn-navy">Cargar</button>
+            <div>
+                <button id="btn-logout" class="side-item">
+                    <span class="side-icon">↪</span>
+                    <span class="side-label">Cerrar Sesión</span>
+                </button>
             </div>
+        </aside>
 
-            <div class="card-stage">
-                <div class="oryonx-pass" id="oryonx-pass">
-                    <div class="pass-watermark">
-                        <img src="assets/logo-3d.png" alt="Marca de agua OryonX">
-                    </div>
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="workspace">
 
-                    <div class="pass-top-row">
-                        <div class="pass-brand-badge">
-                            <img src="assets/logo-lineal.png" alt="Emblema OryonX" class="pass-logo-img">
-                            <div class="pass-brand-meta">
-                                <span class="pass-brand-name">ORYONX</span>
-                                <span class="pass-brand-sub">CREDENCIAL DIGITAL</span>
-                            </div>
-                        </div>
-
-                        <div class="pass-qr-box" id="pass-qr-container"></div>
-                    </div>
-
-                    <div class="pass-bottom-row">
-                        <div class="pass-holder-block">
-                            <span class="pass-holder-name" id="pass-name-display">OWNER ORYONX</span>
-                            <span class="pass-holder-id" id="pass-id-display">ORX-OWNER-001</span>
-                        </div>
-
-                        <span class="pass-role-pill" id="pass-role-display">OWNER</span>
-                    </div>
+            <!-- 1. INICIO: CARNET MEDIANO EN ESQUINA + WIDGETS DINÁMICOS -->
+            <section id="view-home" class="view-section active">
+                <div class="section-header">
+                    <h2 id="greeting-title">Panel Principal</h2>
+                    <p>Tu credencial activa y herramientas rápidas de OryonX.</p>
                 </div>
-            </div>
-        </section>
 
-        <!-- ESCÁNER QR -->
-        <section id="panel-scanner" class="view-panel">
-            <div class="panel-head">
-                <h1>Escáner de Credenciales</h1>
-                <p>Escanea el código QR con la cámara o sube una imagen de captura para validar el carnet.</p>
-            </div>
-
-            <div class="scanner-box">
-                <div id="reader"></div>
-                <div class="scanner-actions">
-                    <button id="btn-cam-start" class="btn btn-navy">Activar Cámara</button>
-                    <button id="btn-cam-stop" class="btn btn-outline hidden">Detener Cámara</button>
-                    <label class="btn btn-outline" for="qr-file-input">Subir Imagen QR</label>
-                    <input type="file" id="qr-file-input" accept="image/*" class="hidden">
-                </div>
-                <p class="scanner-upload-note">Puedes escanear en vivo o seleccionar una imagen/captura con el código QR.</p>
-            </div>
-
-            <div id="scan-feedback" class="scan-feedback hidden">
-                <div class="badge-status" id="scan-badge">CREDENCIAL VÁLIDA</div>
-                <h2 class="scan-name" id="scan-name">---</h2>
-                <p class="scan-role" id="scan-role">---</p>
-                <div class="scan-id-pill" id="scan-id">---</div>
-            </div>
-        </section>
-
-        <!-- PANEL OWNER -->
-        <section id="panel-owner" class="view-panel">
-            <div class="panel-head">
-                <h1>Administración del Owner</h1>
-                <p>Genera IDs aleatorios anti-duplicados, registra miembros o elimina carnets.</p>
-            </div>
-
-            <div id="owner-lock" class="auth-card">
-                <h3>Acceso del Owner</h3>
-                <p>Introduce la clave maestra para administrar usuarios.</p>
-                <div class="auth-stack">
-                    <input type="password" id="owner-key-input" class="input-field" placeholder="Clave maestra">
-                    <button id="btn-unlock" class="btn btn-navy">Desbloquear</button>
-                </div>
-            </div>
-
-            <div id="owner-panel-body" class="hidden">
-                <div class="admin-layout">
-                    <div class="surface-box">
-                        <h3>Crear Nuevo Carnet</h3>
-                        <form id="create-member-form">
-                            <div class="field-group">
-                                <label for="member-name">Nombre de la persona</label>
-                                <input type="text" id="member-name" class="input-field" required placeholder="Nombre y apellido">
+                <div class="dashboard-grid">
+                    <!-- Carnet tamaño mediano en la esquina -->
+                    <div>
+                        <div class="mini-pass-card">
+                            <div class="mini-pass-watermark">
+                                <img src="assets/logo-3d.png" alt="Marca de agua">
                             </div>
 
-                            <div class="field-group">
-                                <label for="member-role">Rol / Etiqueta en el carnet</label>
-                                <select id="member-role" class="select-field">
-                                    <option value="MEMBER">MEMBER</option>
-                                    <option value="STAFF">STAFF</option>
-                                    <option value="ADMIN">ADMIN</option>
-                                    <option value="OWNER">OWNER</option>
+                            <div class="mini-pass-top">
+                                <div class="mini-pass-brand">
+                                    <img src="assets/logo-lineal.png" alt="Logo">
+                                    <div>
+                                        <strong>ORYONX</strong>
+                                        <span>CREDENCIAL OFICIAL</span>
+                                    </div>
+                                </div>
+                                <div class="mini-pass-qr" id="home-pass-qr"></div>
+                            </div>
+
+                            <div class="mini-pass-bottom">
+                                <div class="mini-pass-holder">
+                                    <div id="home-pass-avatar" class="mini-pass-avatar">OX</div>
+                                    <div>
+                                        <div class="mini-pass-name" id="home-pass-name">---</div>
+                                        <div class="mini-pass-nick" id="home-pass-nick"></div>
+                                        <div class="mini-pass-id" id="home-pass-id">---</div>
+                                    </div>
+                                </div>
+                                <span class="mini-pass-role" id="home-pass-role">MEMBER</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Widgets dinámicos -->
+                    <div class="widgets-column">
+                        <div class="widget-card">
+                            <div class="widget-kicker">Reloj en Vivo</div>
+                            <div class="clock-time" id="widget-clock">--:--:--</div>
+                            <div class="clock-date" id="widget-date">---</div>
+                        </div>
+
+                        <div class="widget-card">
+                            <div class="widget-kicker">Estado del Ecosistema</div>
+                            <div class="stat-big" id="widget-platforms-count">0 Plataformas</div>
+                            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.25rem;" id="widget-announcements-count">0 anuncios activos</p>
+                        </div>
+
+                        <div class="widget-card" style="grid-column: 1 / -1;">
+                            <div class="widget-kicker">Bloc de Notas Rápido (Guardado automático)</div>
+                            <textarea id="widget-quick-notes" class="quick-note-area" placeholder="Escribe recordatorios, tareas o apuntes rápidos aquí..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. ANUNCIOS Y COMENTARIOS -->
+            <section id="view-announcements" class="view-section">
+                <div class="section-header">
+                    <h2>Anuncios y Actualizaciones</h2>
+                    <p>Novedades publicadas por el Owner. Comenta y comparte qué te pareció cada actualización.</p>
+                </div>
+                <div id="announcements-feed"></div>
+            </section>
+
+            <!-- 3. PLATAFORMAS EXCLUSIVAS -->
+            <section id="view-platforms" class="view-section">
+                <div class="section-header">
+                    <h2>Plataformas OryonX</h2>
+                    <p>Estado actual y versión oficial de cada proyecto del ecosistema.</p>
+                </div>
+                <div id="platforms-showcase" class="platforms-grid"></div>
+            </section>
+
+            <!-- 4. IDEAS SOBRE PLATAFORMAS -->
+            <section id="view-ideas" class="view-section">
+                <div class="section-header">
+                    <h2>Buzón de Ideas</h2>
+                    <p>Propón mejoras o funciones para las plataformas creadas por el Owner.</p>
+                </div>
+
+                <div class="card-panel">
+                    <h3>Publicar Nueva Idea</h3>
+                    <form id="member-idea-form" class="form-stack">
+                        <div>
+                            <label class="label-sm" for="idea-platform-select">Plataforma</label>
+                            <select id="idea-platform-select" class="select-field" required></select>
+                        </div>
+                        <div>
+                            <label class="label-sm" for="idea-title">Título de la idea</label>
+                            <input type="text" id="idea-title" class="input-field" required placeholder="Ej: Modo oscuro automático en el panel">
+                        </div>
+                        <div>
+                            <label class="label-sm" for="idea-detail">Descripción</label>
+                            <textarea id="idea-detail" class="textarea-field" rows="3" required placeholder="Explica tu propuesta..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Publicar Idea</button>
+                    </form>
+                </div>
+
+                <div id="ideas-feed"></div>
+            </section>
+
+            <!-- 5. NOTIFICACIONES DEL MIEMBRO -->
+            <section id="view-notifications" class="view-section">
+                <div class="section-header">
+                    <h2>Notificaciones</h2>
+                    <p>Avisos sobre tu cuenta y nuevas actualizaciones de OryonX.</p>
+                </div>
+                <div id="member-notifications-list"></div>
+            </section>
+
+            <!-- 6. CONFIGURACIÓN (PERFIL, FOTO, SOBRENOMBRE, CARNET, TEMA) -->
+            <section id="view-settings" class="view-section">
+                <div class="section-header">
+                    <h2>Configuración y Perfil</h2>
+                    <p>Personaliza tu nombre, sobrenombre, foto de perfil, tema visual y revisa tu carnet.</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card-panel">
+                        <h3>Editar Perfil</h3>
+                        <form id="profile-settings-form" class="form-stack">
+                            <div>
+                                <label class="label-sm" for="set-name">Nombre</label>
+                                <input type="text" id="set-name" class="input-field" required>
+                            </div>
+                            <div>
+                                <label class="label-sm" for="set-nickname">Sobrenombre / Alias</label>
+                                <input type="text" id="set-nickname" class="input-field" placeholder="Ej: @pablo">
+                            </div>
+                            <div>
+                                <label class="label-sm" for="set-avatar-file">Foto de Perfil</label>
+                                <input type="file" id="set-avatar-file" accept="image/*" class="input-field">
+                            </div>
+                            <div>
+                                <label class="label-sm" for="set-theme">Tema de la Interfaz</label>
+                                <select id="set-theme" class="select-field">
+                                    <option value="light">Tema Claro (Crema / Marino)</option>
+                                    <option value="dark">Tema Oscuro (Noche / Cobre)</option>
                                 </select>
                             </div>
-
-                            <div class="field-group">
-                                <label for="member-unique-id">ID Especial Aleatorio (Sin duplicados)</label>
-                                <div class="gen-row">
-                                    <input type="text" id="member-unique-id" class="input-field" readonly placeholder="Pulsa Generar">
-                                    <button type="button" id="btn-gen-id" class="btn btn-outline">Generar</button>
-                                </div>
-                                <small id="id-check-note" class="field-note">Verifica automáticamente que el ID no esté repetido.</small>
-                            </div>
-
-                            <button type="submit" class="btn btn-navy w-full">Guardar y Generar QR</button>
+                            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                         </form>
                     </div>
 
-                    <div class="surface-box">
-                        <div class="surface-top">
-                            <h3>Carnets Registrados</h3>
-                            <button id="btn-reload-list" class="btn btn-outline btn-sm">Actualizar</button>
-                        </div>
-                        <div class="table-wrap">
-                            <table class="directory-table">
-                                <thead>
-                                    <tr>
-                                        <th>Nombre</th>
-                                        <th>ID Único</th>
-                                        <th>Rol</th>
-                                        <th>Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="directory-tbody"></tbody>
-                            </table>
-                        </div>
+                    <div class="card-panel">
+                        <h3>Tu Carnet Digital</h3>
+                        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">Vista previa actualizada con tu foto y sobrenombre.</p>
+                        <div id="settings-pass-preview"></div>
                     </div>
                 </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL EXCLUSIVO DEL OWNER -->
+    <div id="owner-modal-backdrop" class="modal-backdrop hidden">
+        <div class="owner-modal">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.75rem;">Panel de Control Owner</h2>
+                <button id="btn-close-owner-modal" class="btn btn-outline btn-sm">Cerrar ✕</button>
             </div>
-        </section>
 
-    </main>
+            <!-- Login del Owner -->
+            <div id="owner-auth-box" style="max-width: 380px; margin: 1.5rem auto; text-align: center;">
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.85rem;">Introduce la clave maestra del desarrollador/Owner:</p>
+                <div class="form-stack">
+                    <input type="password" id="owner-secret-input" class="input-field mono-code" placeholder="Clave del Owner">
+                    <button id="btn-owner-unlock" class="btn btn-primary">Entrar al Panel</button>
+                </div>
+            </div>
 
-    <div id="toast-area"></div>
+            <!-- Contenido desbloqueado del Owner -->
+            <div id="owner-workspace" class="hidden">
+                <div class="owner-tabs">
+                    <button class="owner-tab active" data-otab="otab-users">Usuarios</button>
+                    <button class="owner-tab" data-otab="otab-notifs">Notificaciones <span id="owner-notif-count"></span></button>
+                    <button class="owner-tab" data-otab="otab-announcements">Anuncios</button>
+                    <button class="owner-tab" data-otab="otab-platforms">Plataformas</button>
+                    <button class="owner-tab" data-otab="otab-ideas">Ideas Recibidas</button>
+                </div>
+
+                <!-- Tab 1: Usuarios -->
+                <div id="otab-users" class="owner-subview active">
+                    <form id="owner-create-user-form" style="display: grid; grid-template-columns: 1.2fr 0.8fr 1fr auto auto; gap: 0.5rem; margin-bottom: 1rem;">
+                        <input type="text" id="ou-name" class="input-field" placeholder="Nombre del miembro" required>
+                        <select id="ou-role" class="select-field">
+                            <option value="MEMBER">MEMBER</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="STAFF">STAFF</option>
+                        </select>
+                        <input type="text" id="ou-code" class="input-field mono-code" readonly placeholder="Código">
+                        <button type="button" id="btn-ou-gen" class="btn btn-outline">Generar ID</button>
+                        <button type="submit" class="btn btn-primary">Añadir</button>
+                    </form>
+
+                    <div style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Código</th>
+                                    <th>Rol</th>
+                                    <th>Contraseña</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="owner-users-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Notificaciones (Solicitudes de cambio de contraseña e ideas) -->
+                <div id="otab-notifs" class="owner-subview">
+                    <div id="owner-notifs-list"></div>
+                </div>
+
+                <!-- Tab 3: Anuncios -->
+                <div id="otab-announcements" class="owner-subview">
+                    <form id="owner-ann-form" class="form-stack" style="margin-bottom: 1.2rem;">
+                        <div style="display: grid; grid-template-columns: 1fr 160px; gap: 0.6rem;">
+                            <input type="text" id="oa-title" class="input-field" placeholder="Título del anuncio" required>
+                            <input type="text" id="oa-version" class="input-field mono-code" placeholder="Ej: v2.1.0">
+                        </div>
+                        <textarea id="oa-body" class="textarea-field" rows="3" placeholder="Detalles de la actualización..." required></textarea>
+                        <button type="submit" class="btn btn-primary">Publicar Anuncio</button>
+                    </form>
+                    <div id="owner-ann-list"></div>
+                </div>
+
+                <!-- Tab 4: Plataformas -->
+                <div id="otab-platforms" class="owner-subview">
+                    <form id="owner-plat-form" style="display: grid; grid-template-columns: 1fr 1fr 180px 120px auto; gap: 0.5rem; margin-bottom: 1.2rem;">
+                        <input type="text" id="op-name" class="input-field" placeholder="Nombre plataforma" required>
+                        <input type="text" id="op-desc" class="input-field" placeholder="Descripción breve">
+                        <select id="op-status" class="select-field">
+                            <option value="LISTA">LISTA</option>
+                            <option value="TRABAJANDO EN ELLA">TRABAJANDO EN ELLA</option>
+                            <option value="ACTUALIZANDO">ACTUALIZANDO</option>
+                        </select>
+                        <input type="text" id="op-version" class="input-field mono-code" value="v1.0.0" required>
+                        <button type="submit" class="btn btn-primary">Agregar</button>
+                    </form>
+                    <div id="owner-plat-list"></div>
+                </div>
+
+                <!-- Tab 5: Ideas -->
+                <div id="otab-ideas" class="owner-subview">
+                    <div id="owner-ideas-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-box"></div>
 
     <script>
         const CONFIG = {
@@ -776,312 +1730,756 @@
             OWNER_MASTER_KEY: "ORX-000-1111-2222-3-1234"
         };
 
-        const SEED_USERS = [
-            { id: "ORX-OWNER-001", name: "Owner OryonX", role: "OWNER" }
-        ];
+        let currentUser = null;
+        let pendingAuthUser = null;
+        let ownerUnlocked = false;
 
-        async function fetchDirectory() {
-            if (CONFIG.USE_CLOUDFLARE) {
-                const res = await fetch(`${CONFIG.CLOUDFLARE_API_URL}/users`);
-                if (!res.ok) throw new Error("Error al consultar Cloudflare");
-                return await res.json();
-            }
-            const raw = localStorage.getItem("oryonx_directory");
-            if (!raw) {
-                localStorage.setItem("oryonx_directory", JSON.stringify(SEED_USERS));
-                return SEED_USERS;
-            }
-            return JSON.parse(raw);
+        // --- UTILIDADES ---
+        function toast(msg) {
+            const box = document.getElementById("toast-box");
+            const el = document.createElement("div");
+            el.className = "toast";
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
         }
 
-        async function createMemberRecord(record) {
-            if (CONFIG.USE_CLOUDFLARE) {
-                const res = await fetch(`${CONFIG.CLOUDFLARE_API_URL}/users`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${CONFIG.OWNER_MASTER_KEY}`
-                    },
-                    body: JSON.stringify(record)
-                });
-                return { ok: res.ok, status: res.status };
-            }
-            const list = await fetchDirectory();
-            if (list.some(item => item.id.toUpperCase() === record.id.toUpperCase())) {
-                return { ok: false, status: 409 };
-            }
-            list.push(record);
-            localStorage.setItem("oryonx_directory", JSON.stringify(list));
-            return { ok: true, status: 201 };
-        }
-
-        async function removeMemberRecord(id) {
-            if (id === "ORX-OWNER-001") {
-                notify("No puedes eliminar el carnet principal del OWNER.");
-                return;
-            }
-            if (CONFIG.USE_CLOUDFLARE) {
-                const res = await fetch(`${CONFIG.CLOUDFLARE_API_URL}/users/${encodeURIComponent(id)}`, {
-                    method: "DELETE",
-                    headers: {
-                        "Authorization": `Bearer ${CONFIG.OWNER_MASTER_KEY}`
-                    }
-                });
-                if (!res.ok) {
-                    notify("No se pudo eliminar en Cloudflare.");
-                    return;
-                }
-            } else {
-                let list = await fetchDirectory();
-                list = list.filter(item => item.id !== id);
-                localStorage.setItem("oryonx_directory", JSON.stringify(list));
-            }
-            notify(`Carnet ${id} eliminado.`);
-            renderDirectoryTable();
-        }
-
-        async function buildUniqueID() {
-            const list = await fetchDirectory();
-            const used = new Set(list.map(u => u.id.toUpperCase()));
-            const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-            let candidate = "";
-            let exists = true;
-
-            while (exists) {
-                const digits = Math.floor(1000 + Math.random() * 9000);
-                let suffix = "";
-                for (let i = 0; i < 4; i++) {
-                    suffix += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
-                }
-                candidate = `ORX-${digits}-${suffix}`;
-                exists = used.has(candidate);
-            }
-            return candidate;
-        }
-
-        document.querySelectorAll(".nav-tab").forEach(tab => {
-            tab.addEventListener("click", () => {
-                document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
-                document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
-                tab.classList.add("active");
-                document.getElementById(tab.dataset.panel).classList.add("active");
-            });
-        });
-
-        async function renderPass(targetId) {
-            try {
-                const list = await fetchDirectory();
-                const person = list.find(u => u.id.toUpperCase() === targetId.trim().toUpperCase());
-
-                if (!person) {
-                    notify("No existe ningún carnet con ese ID.");
-                    return;
-                }
-
-                document.getElementById("pass-name-display").textContent = person.name;
-                document.getElementById("pass-id-display").textContent = person.id;
-                document.getElementById("pass-role-display").textContent = (person.role || "MEMBER").toUpperCase();
-
-                const qrContainer = document.getElementById("pass-qr-container");
-                qrContainer.innerHTML = "";
-
-                const size = window.innerWidth < 460 ? 64 : 92;
-                const payload = JSON.stringify({
-                    corp: "ORYONX",
-                    id: person.id,
-                    name: person.name
-                });
-
-                new QRCode(qrContainer, {
-                    text: payload,
-                    width: size,
-                    height: size,
-                    colorDark: "#0e1a36",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-            } catch (_) {
-                notify("Error al cargar el carnet.");
-            }
-        }
-
-        document.getElementById("btn-show-card").addEventListener("click", () => {
-            renderPass(document.getElementById("lookup-id-input").value);
-        });
-
-        renderPass("ORX-OWNER-001");
-
-        document.getElementById("btn-unlock").addEventListener("click", () => {
-            const secret = document.getElementById("owner-key-input").value;
-            if (secret === CONFIG.OWNER_MASTER_KEY) {
-                document.getElementById("owner-lock").classList.add("hidden");
-                document.getElementById("owner-panel-body").classList.remove("hidden");
-                renderDirectoryTable();
-                notify("Panel del Owner desbloqueado.");
-            } else {
-                notify("Clave maestra incorrecta.");
-            }
-        });
-
-        document.getElementById("btn-gen-id").addEventListener("click", async () => {
-            const uniqueId = await buildUniqueID();
-            document.getElementById("member-unique-id").value = uniqueId;
-            const note = document.getElementById("id-check-note");
-            note.textContent = "ID verificado: disponible y sin repetir.";
-            note.style.color = "#15803d";
-        });
-
-        document.getElementById("create-member-form").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const name = document.getElementById("member-name").value.trim();
-            const role = document.getElementById("member-role").value;
-            let id = document.getElementById("member-unique-id").value.trim();
-
-            if (!id) {
-                id = await buildUniqueID();
-            }
-
-            const res = await createMemberRecord({ id, name, role });
-            if (!res.ok) {
-                notify(res.status === 409 ? "ID duplicado. Genera otro." : "No se pudo registrar el carnet.");
-                return;
-            }
-
-            notify(`Carnet creado: ${name} (${id})`);
-            document.getElementById("member-name").value = "";
-            document.getElementById("member-unique-id").value = "";
-            renderDirectoryTable();
-        });
-
-        async function renderDirectoryTable() {
-            try {
-                const list = await fetchDirectory();
-                const tbody = document.getElementById("directory-tbody");
-                tbody.innerHTML = "";
-
-                list.forEach(item => {
-                    const tr = document.createElement("tr");
-                    tr.innerHTML = `
-                        <td><strong>${escapeText(item.name)}</strong></td>
-                        <td><code>${escapeText(item.id)}</code></td>
-                        <td>${escapeText(item.role)}</td>
-                        <td>
-                            <button class="btn btn-outline btn-sm" onclick="openMemberPass('${escapeText(item.id)}')">Ver</button>
-                            ${item.id !== "ORX-OWNER-001" ? `<button class="btn btn-danger" onclick="removeMemberRecord('${escapeText(item.id)}')">Eliminar</button>` : ""}
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            } catch (_) {
-                notify("Error al cargar el listado.");
-            }
-        }
-
-        window.openMemberPass = function(id) {
-            document.getElementById("lookup-id-input").value = id;
-            renderPass(id);
-            document.querySelector('[data-panel="panel-card"]').click();
-        };
-
-        document.getElementById("btn-reload-list").addEventListener("click", renderDirectoryTable);
-
-        let qrScanner = null;
-
-        document.getElementById("btn-cam-start").addEventListener("click", () => {
-            qrScanner = new Html5Qrcode("reader");
-            document.getElementById("btn-cam-start").classList.add("hidden");
-            document.getElementById("btn-cam-stop").classList.remove("hidden");
-
-            qrScanner.start(
-                { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 230, height: 230 } },
-                async (decodedText) => {
-                    await validateQR(decodedText);
-                }
-            ).catch(() => {
-                notify("No se pudo abrir la cámara. Usa HTTPS o sube una imagen QR.");
-                document.getElementById("btn-cam-start").classList.remove("hidden");
-                document.getElementById("btn-cam-stop").classList.add("hidden");
-            });
-        });
-
-        document.getElementById("btn-cam-stop").addEventListener("click", () => {
-            if (qrScanner) {
-                qrScanner.stop().then(() => {
-                    document.getElementById("btn-cam-start").classList.remove("hidden");
-                    document.getElementById("btn-cam-stop").classList.add("hidden");
-                });
-            }
-        });
-
-        document.getElementById("qr-file-input").addEventListener("change", async (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            try {
-                const fileScanner = new Html5Qrcode("reader");
-                const decoded = await fileScanner.scanFile(file, true);
-                await validateQR(decoded);
-            } catch (_) {
-                notify("No se detectó un código QR legible en la imagen.");
-            } finally {
-                e.target.value = "";
-            }
-        });
-
-        async function validateQR(raw) {
-            const box = document.getElementById("scan-feedback");
-            const badge = document.getElementById("scan-badge");
-            const nameEl = document.getElementById("scan-name");
-            const roleEl = document.getElementById("scan-role");
-            const idEl = document.getElementById("scan-id");
-
-            box.classList.remove("hidden", "denied");
-
-            try {
-                const parsed = JSON.parse(raw);
-                if (parsed.corp !== "ORYONX" || !parsed.id) {
-                    throw new Error("QR no perteneciente a OryonX");
-                }
-
-                const list = await fetchDirectory();
-                const match = list.find(u => u.id === parsed.id);
-
-                if (match) {
-                    badge.textContent = "CARNET VÁLIDO";
-                    nameEl.textContent = match.name;
-                    roleEl.textContent = `ROL: ${match.role}`;
-                    idEl.textContent = match.id;
-                } else {
-                    box.classList.add("denied");
-                    badge.textContent = "ID NO REGISTRADO O ELIMINADO";
-                    nameEl.textContent = parsed.name || "Desconocido";
-                    roleEl.textContent = "ACCESO DENEGADO";
-                    idEl.textContent = parsed.id;
-                }
-            } catch (_) {
-                box.classList.add("denied");
-                badge.textContent = "QR INVÁLIDO";
-                nameEl.textContent = "Formato no reconocido";
-                roleEl.textContent = "SIN AUTORIZACIÓN";
-                idEl.textContent = "N/A";
-            }
-        }
-
-        function escapeText(str) {
-            return String(str)
+        function esc(str) {
+            return String(str || "")
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
         }
 
-        function notify(msg) {
-            const area = document.getElementById("toast-area");
-            const el = document.createElement("div");
-            el.className = "toast-item";
-            el.textContent = msg;
-            area.appendChild(el);
-            setTimeout(() => el.remove(), 3400);
+        async function hashPassword(text) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        function statusClass(st) {
+            const up = (st || "").toUpperCase();
+            if (up === "LISTA") return "status-lista";
+            if (up === "ACTUALIZANDO") return "status-actualizando";
+            return "status-trabajando";
+        }
+
+        async function api(path, options = {}) {
+            const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+            if (options.ownerAuth) {
+                headers["Authorization"] = `Bearer ${CONFIG.OWNER_MASTER_KEY}`;
+            }
+            const res = await fetch(`${CONFIG.CLOUDFLARE_API_URL}${path}`, {
+                method: options.method || "GET",
+                headers,
+                body: options.body ? JSON.stringify(options.body) : undefined
+            });
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, data };
+        }
+
+        // --- TEMA CLARO / OSCURO ---
+        const savedTheme = localStorage.getItem("oryonx_theme") || "light";
+        document.documentElement.setAttribute("data-theme", savedTheme);
+        document.getElementById("set-theme").value = savedTheme;
+
+        document.getElementById("set-theme").addEventListener("change", (e) => {
+            const theme = e.target.value;
+            document.documentElement.setAttribute("data-theme", theme);
+            localStorage.setItem("oryonx_theme", theme);
+        });
+
+        // --- FLUJO DE INICIO DE SESIÓN Y CONTRASEÑA ---
+        function resetAuthSteps() {
+            pendingAuthUser = null;
+            document.getElementById("step-code-form").classList.remove("hidden");
+            document.getElementById("step-create-pass-form").classList.add("hidden");
+            document.getElementById("step-login-pass-form").classList.add("hidden");
+            document.getElementById("auth-subtitle").textContent = "Ingresa el código único de tu carnet para continuar.";
+        }
+
+        document.getElementById("step-code-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const code = document.getElementById("login-card-code").value.trim().toUpperCase();
+            if (!code) return;
+
+            const res = await api("/auth/check", { method: "POST", body: { id: code } });
+            if (!res.ok || !res.data.exists) {
+                toast("Código de carnet no encontrado.");
+                return;
+            }
+
+            pendingAuthUser = res.data.user;
+            document.getElementById("step-code-form").classList.add("hidden");
+
+            if (res.data.needsPassword) {
+                document.getElementById("create-pass-username").textContent = pendingAuthUser.name;
+                document.getElementById("create-pass-code").textContent = pendingAuthUser.id;
+                document.getElementById("auth-subtitle").textContent = "Configura tu contraseña por primera vez.";
+                document.getElementById("step-create-pass-form").classList.remove("hidden");
+            } else {
+                document.getElementById("login-pass-username").textContent = pendingAuthUser.name;
+                document.getElementById("login-pass-code").textContent = pendingAuthUser.id;
+                document.getElementById("auth-subtitle").textContent = "Introduce tu contraseña para acceder.";
+                document.getElementById("step-login-pass-form").classList.remove("hidden");
+            }
+        });
+
+        document.getElementById("step-create-pass-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const p1 = document.getElementById("new-user-pass").value;
+            const p2 = document.getElementById("confirm-user-pass").value;
+            if (p1 !== p2) {
+                toast("Las contraseñas no coinciden.");
+                return;
+            }
+            const passwordHash = await hashPassword(p1);
+            const res = await api("/auth/set-password", {
+                method: "POST",
+                body: { id: pendingAuthUser.id, passwordHash }
+            });
+
+            if (!res.ok) {
+                toast(res.data.error || "No se pudo guardar la contraseña.");
+                return;
+            }
+
+            enterMemberApp(res.data.user, true);
+        });
+
+        document.getElementById("step-login-pass-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const pass = document.getElementById("existing-user-pass").value;
+            const passwordHash = await hashPassword(pass);
+
+            const res = await api("/auth/login", {
+                method: "POST",
+                body: { id: pendingAuthUser.id, passwordHash }
+            });
+
+            if (!res.ok) {
+                toast(res.data.error || "Contraseña incorrecta.");
+                return;
+            }
+
+            enterMemberApp(res.data.user, true);
+        });
+
+        document.getElementById("btn-forgot-pass").addEventListener("click", async () => {
+            if (!pendingAuthUser) return;
+            const res = await api("/auth/forgot", {
+                method: "POST",
+                body: { id: pendingAuthUser.id }
+            });
+            if (res.ok) {
+                toast("Solicitud enviada al Owner. Cuando la apruebe podrás crear una nueva contraseña.");
+            } else {
+                toast(res.data.error || "No se pudo enviar la solicitud.");
+            }
+        });
+
+        function enterMemberApp(user, showAnimation = false) {
+            currentUser = user;
+            localStorage.setItem("oryonx_session", JSON.stringify(user));
+
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("app-shell").classList.remove("hidden");
+
+            if (showAnimation) {
+                const overlay = document.getElementById("welcome-overlay");
+                document.getElementById("welcome-user-label").textContent = `${user.name} · ${user.id}`;
+                overlay.classList.remove("hidden");
+                setTimeout(() => overlay.classList.add("hidden"), 2950);
+            }
+
+            renderCurrentUserPass();
+            loadAllMemberData();
+        }
+
+        document.getElementById("btn-logout").addEventListener("click", () => {
+            currentUser = null;
+            localStorage.removeItem("oryonx_session");
+            document.getElementById("app-shell").classList.add("hidden");
+            document.getElementById("auth-screen").classList.remove("hidden");
+            resetAuthSteps();
+        });
+
+        // --- RENDER DE CARNET Y CONFIGURACIÓN ---
+        function renderCurrentUserPass() {
+            if (!currentUser) return;
+            document.getElementById("greeting-title").textContent = `Hola, ${currentUser.nickname || currentUser.name}`;
+            document.getElementById("home-pass-name").textContent = currentUser.name;
+            document.getElementById("home-pass-nick").textContent = currentUser.nickname ? `(${currentUser.nickname})` : "";
+            document.getElementById("home-pass-id").textContent = currentUser.id;
+            document.getElementById("home-pass-role").textContent = currentUser.role;
+
+            const avatarEl = document.getElementById("home-pass-avatar");
+            if (currentUser.avatar_url) {
+                avatarEl.innerHTML = `<img src="${esc(currentUser.avatar_url)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+            } else {
+                avatarEl.textContent = currentUser.name.slice(0, 2).toUpperCase();
+            }
+
+            const qrEl = document.getElementById("home-pass-qr");
+            qrEl.innerHTML = "";
+            new QRCode(qrEl, {
+                text: JSON.stringify({ corp: "ORYONX", id: currentUser.id, name: currentUser.name }),
+                width: 66,
+                height: 66,
+                colorDark: "#0e1a36",
+                colorLight: "#ffffff"
+            });
+
+            // Sincronizar campos de configuración y vista previa
+            document.getElementById("set-name").value = currentUser.name;
+            document.getElementById("set-nickname").value = currentUser.nickname || "";
+            const clone = document.querySelector(".mini-pass-card").cloneNode(true);
+            const previewContainer = document.getElementById("settings-pass-preview");
+            previewContainer.innerHTML = "";
+            previewContainer.appendChild(clone);
+        }
+
+        document.getElementById("set-avatar-file").addEventListener("change", (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = 140;
+                    canvas.height = 140;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, 140, 140);
+                    currentUser.avatar_url = canvas.toDataURL("image/jpeg", 0.8);
+                    renderCurrentUserPass();
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById("profile-settings-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const name = document.getElementById("set-name").value.trim();
+            const nickname = document.getElementById("set-nickname").value.trim();
+
+            const res = await api(`/users/${encodeURIComponent(currentUser.id)}/profile`, {
+                method: "PUT",
+                body: { name, nickname, avatar_url: currentUser.avatar_url || "" }
+            });
+
+            if (res.ok && res.data.user) {
+                currentUser = res.data.user;
+                localStorage.setItem("oryonx_session", JSON.stringify(currentUser));
+                renderCurrentUserPass();
+                toast("Perfil actualizado.");
+            } else {
+                toast("No se pudo guardar el perfil.");
+            }
+        });
+
+        // --- BARRA VERTICAL ANIMADA Y NAVEGACIÓN ---
+        document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
+            document.getElementById("sidebar").classList.toggle("expanded");
+        });
+
+        document.querySelectorAll(".side-item[data-view]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".side-item[data-view]").forEach(b => b.classList.remove("active"));
+                document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+                btn.classList.add("active");
+                document.getElementById(btn.dataset.view).classList.add("active");
+            });
+        });
+
+        // --- WIDGET RELOJ Y NOTAS RÁPIDAS ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById("widget-clock").textContent = now.toLocaleTimeString("es-VE", { hour12: true });
+            document.getElementById("widget-date").textContent = now.toLocaleDateString("es-VE", {
+                weekday: "long", year: "numeric", month: "long", day: "numeric"
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        const notesEl = document.getElementById("widget-quick-notes");
+        notesEl.value = localStorage.getItem("oryonx_quick_notes") || "";
+        notesEl.addEventListener("input", () => {
+            localStorage.setItem("oryonx_quick_notes", notesEl.value);
+        });
+
+        // --- CARGA DE ANUNCIOS, PLATAFORMAS, IDEAS Y NOTIFICACIONES ---
+        async function loadAllMemberData() {
+            if (!currentUser) return;
+            await Promise.all([
+                loadAnnouncements(),
+                loadPlatforms(),
+                loadIdeas(),
+                loadMemberNotifications()
+            ]);
+        }
+
+        async function loadAnnouncements() {
+            const res = await api("/announcements");
+            if (!res.ok) return;
+            const list = res.data || [];
+            document.getElementById("widget-announcements-count").textContent = `${list.length} anuncios publicados`;
+
+            const feed = document.getElementById("announcements-feed");
+            if (!list.length) {
+                feed.innerHTML = `<div class="card-panel"><p style="color:var(--text-muted);">Aún no hay anuncios publicados.</p></div>`;
+                return;
+            }
+
+            feed.innerHTML = list.map(a => `
+                <div class="card-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+                        <h3>${esc(a.title)}</h3>
+                        ${a.version ? `<span class="badge-pill status-lista mono-code">${esc(a.version)}</span>` : ""}
+                    </div>
+                    <p style="font-size:0.9rem; line-height:1.5;">${esc(a.body)}</p>
+
+                    <div class="comment-list">
+                        <strong style="font-size:0.78rem; color:var(--text-muted);">Opiniones de miembros (${(a.comments || []).length})</strong>
+                        ${(a.comments || []).map(c => `
+                            <div class="comment-item">
+                                <strong>${esc(c.user_name)}:</strong> ${esc(c.comment)}
+                            </div>
+                        `).join("")}
+
+                        <form class="comment-form" onsubmit="submitComment(event, '${esc(a.id)}')">
+                            <input type="text" class="input-field" placeholder="Escribe qué te pareció esta actualización..." required>
+                            <button type="submit" class="btn btn-primary btn-sm">Comentar</button>
+                        </form>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        window.submitComment = async function(e, annId) {
+            e.preventDefault();
+            const input = e.target.querySelector("input");
+            const comment = input.value.trim();
+            if (!comment || !currentUser) return;
+
+            const res = await api(`/announcements/${encodeURIComponent(annId)}/comments`, {
+                method: "POST",
+                body: { userId: currentUser.id, userName: currentUser.nickname || currentUser.name, comment }
+            });
+            if (res.ok) {
+                input.value = "";
+                toast("Comentario publicado.");
+                loadAnnouncements();
+            }
+        };
+
+        async function loadPlatforms() {
+            const res = await api("/platforms");
+            if (!res.ok) return;
+            const list = res.data || [];
+            document.getElementById("widget-platforms-count").textContent = `${list.length} Plataformas`;
+
+            const showcase = document.getElementById("platforms-showcase");
+            const select = document.getElementById("idea-platform-select");
+
+            if (!list.length) {
+                showcase.innerHTML = `<div class="card-panel"><p style="color:var(--text-muted);">El Owner aún no ha registrado plataformas.</p></div>`;
+                select.innerHTML = `<option value="">Sin plataformas disponibles</option>`;
+                return;
+            }
+
+            showcase.innerHTML = list.map(p => `
+                <div class="card-panel" style="margin-bottom:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                        <span class="badge-pill ${statusClass(p.status)}">${esc(p.status)}</span>
+                        <code class="mono-code" style="font-size:0.78rem;">${esc(p.version)}</code>
+                    </div>
+                    <h3>${esc(p.name)}</h3>
+                    <p style="font-size:0.86rem; color:var(--text-muted);">${esc(p.description || "Plataforma oficial de OryonX")}</p>
+                </div>
+            `).join("");
+
+            select.innerHTML = list.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.version)})</option>`).join("");
+        }
+
+        async function loadIdeas() {
+            const res = await api("/ideas");
+            if (!res.ok) return;
+            const list = res.data || [];
+            const feed = document.getElementById("ideas-feed");
+
+            if (!list.length) {
+                feed.innerHTML = `<div class="card-panel"><p style="color:var(--text-muted);">Todavía no hay ideas publicadas.</p></div>`;
+                return;
+            }
+
+            feed.innerHTML = list.map(i => `
+                <div class="card-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                        <span class="badge-pill status-actualizando">${esc(i.platform_name)}</span>
+                        <span style="font-size:0.78rem; color:var(--text-muted);">Por ${esc(i.user_name)}</span>
+                    </div>
+                    <h3>${esc(i.title)}</h3>
+                    <p style="font-size:0.88rem; color:var(--text-muted);">${esc(i.detail)}</p>
+                </div>
+            `).join("");
+        }
+
+        document.getElementById("member-idea-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const platformId = document.getElementById("idea-platform-select").value;
+            const title = document.getElementById("idea-title").value.trim();
+            const detail = document.getElementById("idea-detail").value.trim();
+
+            if (!platformId) {
+                toast("Primero el Owner debe crear una plataforma.");
+                return;
+            }
+
+            const res = await api("/ideas", {
+                method: "POST",
+                body: {
+                    platformId,
+                    userId: currentUser.id,
+                    userName: currentUser.nickname || currentUser.name,
+                    title,
+                    detail
+                }
+            });
+
+            if (res.ok) {
+                document.getElementById("idea-title").value = "";
+                document.getElementById("idea-detail").value = "";
+                toast("Idea publicada correctamente.");
+                loadIdeas();
+            } else {
+                toast(res.data.error || "No se pudo publicar la idea.");
+            }
+        });
+
+        async function loadMemberNotifications() {
+            if (!currentUser) return;
+            const res = await api(`/notifications?role=MEMBER&userId=${encodeURIComponent(currentUser.id)}`);
+            if (!res.ok) return;
+            const list = res.data || [];
+            const badge = document.getElementById("member-notif-badge");
+
+            if (list.length > 0) {
+                badge.textContent = list.length;
+                badge.classList.remove("hidden");
+            } else {
+                badge.classList.add("hidden");
+            }
+
+            const container = document.getElementById("member-notifications-list");
+            if (!list.length) {
+                container.innerHTML = `<div class="card-panel"><p style="color:var(--text-muted);">No tienes notificaciones nuevas.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(n => `
+                <div class="card-panel" style="padding:1rem 1.2rem;">
+                    <div style="font-size:0.9rem; font-weight:600;">${esc(n.message)}</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${esc(n.created_at)}</div>
+                </div>
+            `).join("");
+        }
+
+        // --- PANEL OWNER (BOTÓN ESQUINA SUPERIOR DERECHA) ---
+        document.getElementById("btn-open-owner-modal").addEventListener("click", () => {
+            document.getElementById("owner-modal-backdrop").classList.remove("hidden");
+            if (ownerUnlocked) loadOwnerAll();
+        });
+
+        document.getElementById("btn-close-owner-modal").addEventListener("click", () => {
+            document.getElementById("owner-modal-backdrop").classList.add("hidden");
+        });
+
+        document.getElementById("btn-owner-unlock").addEventListener("click", () => {
+            const key = document.getElementById("owner-secret-input").value.trim();
+            if (key === CONFIG.OWNER_MASTER_KEY) {
+                ownerUnlocked = true;
+                document.getElementById("owner-auth-box").classList.add("hidden");
+                document.getElementById("owner-workspace").classList.remove("hidden");
+                loadOwnerAll();
+                toast("Acceso Owner concedido.");
+            } else {
+                toast("Clave del Owner incorrecta.");
+            }
+        });
+
+        document.querySelectorAll(".owner-tab").forEach(tab => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll(".owner-tab").forEach(t => t.classList.remove("active"));
+                document.querySelectorAll(".owner-subview").forEach(v => v.classList.remove("active"));
+                tab.classList.add("active");
+                document.getElementById(tab.dataset.otab).classList.add("active");
+            });
+        });
+
+        async function loadOwnerAll() {
+            await Promise.all([
+                loadOwnerUsers(),
+                loadOwnerNotifications(),
+                loadOwnerAnnouncements(),
+                loadOwnerPlatforms(),
+                loadOwnerIdeas()
+            ]);
+        }
+
+        // Owner: Generar ID único y gestionar usuarios
+        document.getElementById("btn-ou-gen").addEventListener("click", async () => {
+            const res = await api("/users");
+            const used = new Set((res.data || []).map(u => u.id));
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let code = "";
+            do {
+                const num = Math.floor(1000 + Math.random() * 9000);
+                let suf = "";
+                for (let i = 0; i < 4; i++) suf += chars[Math.floor(Math.random() * chars.length)];
+                code = `ORX-${num}-${suf}`;
+            } while (used.has(code));
+            document.getElementById("ou-code").value = code;
+        });
+
+        document.getElementById("owner-create-user-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = document.getElementById("ou-name").value.trim();
+            const role = document.getElementById("ou-role").value;
+            let id = document.getElementById("ou-code").value.trim();
+            if (!id) {
+                document.getElementById("btn-ou-gen").click();
+                id = document.getElementById("ou-code").value.trim();
+            }
+
+            const res = await api("/users", {
+                method: "POST",
+                ownerAuth: true,
+                body: { id, name, role }
+            });
+
+            if (res.ok) {
+                document.getElementById("ou-name").value = "";
+                document.getElementById("ou-code").value = "";
+                toast(`Usuario ${name} (${id}) creado.`);
+                loadOwnerUsers();
+            } else {
+                toast(res.data.error || "Error al crear usuario.");
+            }
+        });
+
+        async function loadOwnerUsers() {
+            const res = await api("/users");
+            const tbody = document.getElementById("owner-users-tbody");
+            tbody.innerHTML = (res.data || []).map(u => `
+                <tr>
+                    <td><strong>${esc(u.name)}</strong></td>
+                    <td><code class="mono-code">${esc(u.id)}</code></td>
+                    <td>${esc(u.role)}</td>
+                    <td>${Number(u.can_set_password) === 1 ? "Pendiente de crear" : "Activa"}</td>
+                    <td style="display:flex; gap:0.35rem;">
+                        <button class="btn btn-outline btn-sm" onclick="ownerResetPassword('${esc(u.id)}')">Activar cambio clave</button>
+                        <button class="btn btn-danger" onclick="ownerDeleteUser('${esc(u.id)}')">Eliminar</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        window.ownerResetPassword = async function(id) {
+            const res = await api(`/users/${encodeURIComponent(id)}/enable-reset`, {
+                method: "POST",
+                ownerAuth: true
+            });
+            if (res.ok) {
+                toast(`Cambio de contraseña habilitado para ${id}.`);
+                loadOwnerUsers();
+                loadOwnerNotifications();
+            }
+        };
+
+        window.ownerDeleteUser = async function(id) {
+            const res = await api(`/users/${encodeURIComponent(id)}`, {
+                method: "DELETE",
+                ownerAuth: true
+            });
+            if (res.ok) {
+                toast(`Usuario ${id} eliminado.`);
+                loadOwnerUsers();
+            }
+        };
+
+        // Owner: Notificaciones
+        async function loadOwnerNotifications() {
+            const res = await api("/notifications?role=OWNER", { ownerAuth: true });
+            const list = res.data || [];
+            const pendingCount = list.filter(n => Number(n.resolved) === 0).length;
+            document.getElementById("owner-notif-count").textContent = pendingCount ? `(${pendingCount})` : "";
+
+            const box = document.getElementById("owner-notifs-list");
+            if (!list.length) {
+                box.innerHTML = `<p style="color:var(--text-muted);">Sin notificaciones.</p>`;
+                return;
+            }
+
+            box.innerHTML = list.map(n => `
+                <div class="card-panel" style="padding:0.95rem 1.1rem; display:flex; justify-content:space-between; align-items:center; gap:0.8rem;">
+                    <div>
+                        <div style="font-weight:700; font-size:0.88rem;">${esc(n.message)}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">${esc(n.created_at)}</div>
+                    </div>
+                    ${n.type === "PASSWORD_RESET" && Number(n.resolved) === 0
+                        ? `<button class="btn btn-copper btn-sm" onclick="ownerResetPassword('${esc(n.related_user_id)}')">Activar Crear Contraseña</button>`
+                        : `<span class="badge-pill status-lista">Atendida</span>`}
+                </div>
+            `).join("");
+        }
+
+        // Owner: Anuncios
+        document.getElementById("owner-ann-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const title = document.getElementById("oa-title").value.trim();
+            const version = document.getElementById("oa-version").value.trim();
+            const body = document.getElementById("oa-body").value.trim();
+
+            const res = await api("/announcements", {
+                method: "POST",
+                ownerAuth: true,
+                body: { title, version, body }
+            });
+            if (res.ok) {
+                document.getElementById("oa-title").value = "";
+                document.getElementById("oa-version").value = "";
+                document.getElementById("oa-body").value = "";
+                toast("Anuncio publicado.");
+                loadOwnerAnnouncements();
+                if (currentUser) loadAnnouncements();
+            }
+        });
+
+        async function loadOwnerAnnouncements() {
+            const res = await api("/announcements");
+            const box = document.getElementById("owner-ann-list");
+            box.innerHTML = (res.data || []).map(a => `
+                <div class="card-panel" style="padding:0.9rem 1.1rem; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong>${esc(a.title)}</strong> <code class="mono-code">${esc(a.version)}</code>
+                        <div style="font-size:0.82rem; color:var(--text-muted);">${esc(a.body)}</div>
+                    </div>
+                    <button class="btn btn-danger" onclick="ownerDeleteAnn('${esc(a.id)}')">Eliminar</button>
+                </div>
+            `).join("");
+        }
+
+        window.ownerDeleteAnn = async function(id) {
+            const res = await api(`/announcements/${encodeURIComponent(id)}`, { method: "DELETE", ownerAuth: true });
+            if (res.ok) {
+                toast("Anuncio eliminado.");
+                loadOwnerAnnouncements();
+                if (currentUser) loadAnnouncements();
+            }
+        };
+
+        // Owner: Plataformas
+        document.getElementById("owner-plat-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = document.getElementById("op-name").value.trim();
+            const description = document.getElementById("op-desc").value.trim();
+            const status = document.getElementById("op-status").value;
+            const version = document.getElementById("op-version").value.trim();
+
+            const res = await api("/platforms", {
+                method: "POST",
+                ownerAuth: true,
+                body: { name, description, status, version }
+            });
+            if (res.ok) {
+                document.getElementById("op-name").value = "";
+                document.getElementById("op-desc").value = "";
+                toast("Plataforma agregada.");
+                loadOwnerPlatforms();
+                if (currentUser) loadPlatforms();
+            }
+        });
+
+        async function loadOwnerPlatforms() {
+            const res = await api("/platforms");
+            const box = document.getElementById("owner-plat-list");
+            box.innerHTML = (res.data || []).map(p => `
+                <div class="card-panel" style="padding:0.9rem 1.1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
+                    <div>
+                        <strong>${esc(p.name)}</strong> · <span class="badge-pill ${statusClass(p.status)}">${esc(p.status)}</span> · <code class="mono-code">${esc(p.version)}</code>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">${esc(p.description)}</div>
+                    </div>
+                    <div style="display:flex; gap:0.4rem; align-items:center;">
+                        <select id="st-${esc(p.id)}" class="select-field" style="padding:0.35rem 0.6rem; font-size:0.8rem;">
+                            <option value="LISTA" ${p.status === "LISTA" ? "selected" : ""}>LISTA</option>
+                            <option value="TRABAJANDO EN ELLA" ${p.status === "TRABAJANDO EN ELLA" ? "selected" : ""}>TRABAJANDO EN ELLA</option>
+                            <option value="ACTUALIZANDO" ${p.status === "ACTUALIZANDO" ? "selected" : ""}>ACTUALIZANDO</option>
+                        </select>
+                        <input type="text" id="ver-${esc(p.id)}" class="input-field mono-code" value="${esc(p.version)}" style="width:95px; padding:0.35rem 0.5rem; font-size:0.8rem;">
+                        <button class="btn btn-outline btn-sm" onclick="ownerUpdatePlat('${esc(p.id)}')">Guardar</button>
+                        <button class="btn btn-danger" onclick="ownerDeletePlat('${esc(p.id)}')">Eliminar</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        window.ownerUpdatePlat = async function(id) {
+            const status = document.getElementById(`st-${id}`).value;
+            const version = document.getElementById(`ver-${id}`).value.trim();
+            const res = await api(`/platforms/${encodeURIComponent(id)}`, {
+                method: "PUT",
+                ownerAuth: true,
+                body: { status, version }
+            });
+            if (res.ok) {
+                toast("Estado y versión actualizados.");
+                loadOwnerPlatforms();
+                if (currentUser) loadPlatforms();
+            }
+        };
+
+        window.ownerDeletePlat = async function(id) {
+            const res = await api(`/platforms/${encodeURIComponent(id)}`, { method: "DELETE", ownerAuth: true });
+            if (res.ok) {
+                toast("Plataforma eliminada.");
+                loadOwnerPlatforms();
+                if (currentUser) loadPlatforms();
+            }
+        };
+
+        // Owner: Ideas recibidas
+        async function loadOwnerIdeas() {
+            const res = await api("/ideas");
+            const box = document.getElementById("owner-ideas-list");
+            const list = res.data || [];
+            if (!list.length) {
+                box.innerHTML = `<p style="color:var(--text-muted);">Aún no hay ideas enviadas.</p>`;
+                return;
+            }
+            box.innerHTML = list.map(i => `
+                <div class="card-panel" style="padding:0.9rem 1.1rem;">
+                    <span class="badge-pill status-actualizando">${esc(i.platform_name)}</span>
+                    <strong style="margin-left:0.5rem;">${esc(i.title)}</strong>
+                    <p style="font-size:0.85rem; margin-top:0.35rem;">${esc(i.detail)}</p>
+                    <small style="color:var(--text-muted);">Enviado por ${esc(i.user_name)} (${esc(i.user_id)})</small>
+                </div>
+            `).join("");
+        }
+
+        // --- RESTAURAR SESIÓN SI YA ESTABA LOGUEADO ---
+        const savedSession = localStorage.getItem("oryonx_session");
+        if (savedSession) {
+            try {
+                const parsed = JSON.parse(savedSession);
+                if (parsed && parsed.id && parsed.role !== "OWNER") {
+                    enterMemberApp(parsed, false);
+                }
+            } catch (_) {}
         }
     </script>
 </body>
