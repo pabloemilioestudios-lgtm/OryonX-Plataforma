@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OryonX | Sistema de Identidad y Control de Acceso</title>
+    <!-- Tipografía moderna -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Librería para generar QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Librería para escanear QR con cámara -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- Hoja de estilos principal -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Barra de Navegación Superior -->
+    <header class="navbar">
+        <div class="brand">
+            <!-- Reemplaza el src con tu archivo de logo real (ej. assets/logo.png) -->
+            <div class="logo-placeholder" id="corp-logo">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2">
+                    <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+                    <circle cx="12" cy="12" r="3" fill="#8b5cf6"></circle>
+                </svg>
+            </div>
+            <span class="brand-name">ORYON<span class="accent">X</span></span>
+        </div>
+
+        <nav class="nav-links">
+            <button class="nav-btn active" data-target="view-scanner">Escáner</button>
+            <button class="nav-btn" data-target="view-card">Mi Carnet</button>
+            <button class="nav-btn owner-only" data-target="view-admin">Panel Owner</button>
+        </nav>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="container">
+
+        <!-- VISTA 1: ESCÁNER DE CARNET QR -->
+        <section id="view-scanner" class="view-section active">
+            <div class="section-header">
+                <h1>Verificación de Identidad</h1>
+                <p>Escanea el código QR corporativo de OryonX para validar credenciales en tiempo real.</p>
+            </div>
+
+            <div class="scanner-wrapper">
+                <div id="reader"></div>
+                <div class="scanner-controls">
+                    <button id="btn-start-scan" class="btn primary">Activar Cámara</button>
+                    <button id="btn-stop-scan" class="btn secondary hidden">Detener Cámara</button>
+                </div>
+            </div>
+
+            <!-- Resultado del Escaneo -->
+            <div id="scan-result" class="result-card hidden">
+                <div class="status-badge" id="scan-status-badge">VERIFICADO</div>
+                <h2 id="scan-user-name">Nombre del Miembro</h2>
+                <p class="role-tag" id="scan-user-role">CARGO / ROL</p>
+                <div class="id-display">
+                    <span>ID ÚNICO:</span>
+                    <code id="scan-user-id">ORX-0000-XXXX</code>
+                </div>
+                <p class="timestamp" id="scan-timestamp"></p>
+            </div>
+        </section>
+
+        <!-- VISTA 2: VISUALIZADOR DE CARNET DIGITAL (OWNER / USUARIO) -->
+        <section id="view-card" class="view-section">
+            <div class="section-header">
+                <h1>Credencial Digital Oficial</h1>
+                <p>Ingresa tu ID único o selecciona el perfil del Owner para desplegar el pase.</p>
+            </div>
+
+            <div class="lookup-bar">
+                <input type="text" id="input-lookup-id" placeholder="Ej: ORX-OWNER-001 o ID de empleado...">
+                <button id="btn-load-card" class="btn primary">Cargar Carnet</button>
+            </div>
+
+            <!-- Diseño del Carnet Digital -->
+            <div class="id-card-container">
+                <div class="digital-id-card" id="digital-card">
+                    <div class="card-top">
+                        <div class="card-brand">
+                            <span class="brand-name">ORYON<span class="accent">X</span></span>
+                            <span class="corp-sub">CORPORATION</span>
+                        </div>
+                        <span class="card-badge" id="card-role-badge">OWNER</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="qr-frame">
+                            <div id="card-qrcode"></div>
+                        </div>
+                        <div class="user-details">
+                            <label>TITULAR DE CREDENCIAL</label>
+                            <h3 id="card-holder-name">Acceso Pendiente</h3>
+                            
+                            <label>IDENTIFICADOR DE SISTEMA</label>
+                            <code id="card-holder-id">---</code>
+                        </div>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>AUTORIZADO POR ORYONX SECURITY</span>
+                        <span class="pulse-dot"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 3: PANEL DE CONTROL DEL OWNER -->
+        <section id="view-admin" class="view-section">
+            <div class="section-header">
+                <h1>Administración Central (OWNER)</h1>
+                <p>Genera IDs aleatorios únicos, valida duplicados en Cloudflare y gestiona el personal.</p>
+            </div>
+
+            <!-- Autenticación rápida del Owner -->
+            <div id="owner-auth-box" class="auth-box">
+                <h3>Acceso Restringido</h3>
+                <p>Introduce la clave maestra del Owner para gestionar la base de datos.</p>
+                <div class="auth-inputs">
+                    <input type="password" id="owner-secret-key" placeholder="Clave Maestra del Owner">
+                    <button id="btn-unlock-owner" class="btn primary">Desbloquear Panel</button>
+                </div>
+            </div>
+
+            <!-- Herramientas de Gestión (Ocultas hasta autenticar) -->
+            <div id="owner-dashboard" class="hidden">
+                <div class="admin-grid">
+                    <!-- Formulario Crear Usuario -->
+                    <div class="panel-box">
+                        <h3>Registrar Nuevo Miembro</h3>
+                        <form id="form-create-user">
+                            <div class="form-group">
+                                <label for="new-user-name">Nombre Completo</label>
+                                <input type="text" id="new-user-name" required placeholder="Ej: Carlos Mendoza">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="new-user-role">Rango / Departamento</label>
+                                <select id="new-user-role">
+                                    <option value="STAFF">Personal Autorizado (STAFF)</option>
+                                    <option value="ADMIN">Administrador</option>
+                                    <option value="VIP">Invitado Especial / VIP</option>
+                                    <option value="OWNER">Co-Owner</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>ID Único Aleatorio (Anti-Duplicados)</label>
+                                <div class="id-generator-row">
+                                    <input type="text" id="generated-unique-id" readonly placeholder="Haz clic en Generar">
+                                    <button type="button" id="btn-generate-id" class="btn secondary">Generar ID</button>
+                                </div>
+                                <small id="id-validation-msg" class="hint-text">El sistema verificará en Cloudflare que el ID no exista.</small>
+                            </div>
+
+                            <button type="submit" class="btn primary full-width">Guardar y Emitir Carnet</button>
+                        </form>
+                    </div>
+
+                    <!-- Lista de Usuarios Registrados -->
+                    <div class="panel-box">
+                        <div class="panel-box-header">
+                            <h3>Directorio Activo</h3>
+                            <button id="btn-refresh-users" class="btn small">Actualizar</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="users-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>ID Único</th>
+                                        <th>Rol</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body">
+                                    <!-- Se llena dinámicamente desde Cloudflare -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Notificaciones Toast -->
+    <div id="toast-container"></div>
+
+    <!-- Lógica de la aplicación -->
+    <script src="app.js"></script>
+</body>
+</html>
