@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -16,12 +16,13 @@
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
             serif: ['Cinzel', 'serif'],
+            editorial: ['Cormorant Garamond', 'serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
             oryx: {
               cream: '#F3EFEA',
-              ivory: '#EFEAE3',
+              ivory: '#EDE8DF',
               card: '#FAF7F3',
               border: '#DFD7CC',
               copper: '#C79B86',
@@ -29,11 +30,10 @@
               copperDark: '#9F7863',
               navy: '#131B36',
               navyLight: '#1E294D',
-              slateMetal: '#8E94A0',
               muted: '#6D6861',
-              obsidian: '#0B0F1A',
-              obsidianCard: '#121829',
-              obsidianBorder: '#222B45',
+              obsidian: '#0B0F1D',
+              obsidianCard: '#12182D',
+              obsidianBorder: '#222C4A',
             }
           }
         }
@@ -50,9 +50,9 @@
     }
 
     html.dark {
-      --bg-main: #0B0F1A;
-      --bg-card: #121829;
-      --border-color: #222B45;
+      --bg-main: #0B0F1D;
+      --bg-card: #12182D;
+      --border-color: #222C4A;
       --text-primary: #F3EFEA;
       --text-secondary: #98A1B8;
     }
@@ -64,7 +64,6 @@
       overflow-x: hidden;
     }
 
-    /* Retícula arquitectónica sutil de fondo */
     .oryx-grid-bg {
       background-size: 44px 44px;
       background-image:
@@ -72,23 +71,58 @@
         linear-gradient(to bottom, rgba(199, 155, 134, 0.08) 1px, transparent 1px);
     }
 
-    /* Animación de dibujo lineal del logotipo OryonX trazo por trazo */
-    .oryx-draw-stroke-1 {
-      stroke-dasharray: 1100;
-      stroke-dashoffset: 1100;
-      animation: oryxStrokeAnim 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    /* Integración limpia de las imágenes oficiales reales */
+    .logo-linear-blend {
+      mix-blend-mode: multiply;
+      transition: filter 0.35s ease;
     }
 
-    .oryx-draw-stroke-2 {
-      stroke-dasharray: 900;
-      stroke-dashoffset: 900;
-      animation: oryxStrokeAnim 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+    html.dark .logo-linear-blend {
+      mix-blend-mode: screen;
+      filter: invert(1) sepia(0.32) saturate(2.1) hue-rotate(335deg) brightness(0.95);
     }
 
-    @keyframes oryxStrokeAnim {
-      to {
-        stroke-dashoffset: 0;
+    .logo-3d-blend {
+      mix-blend-mode: multiply;
+      transition: filter 0.35s ease;
+    }
+
+    html.dark .logo-3d-blend {
+      mix-blend-mode: normal;
+      border-radius: 12px;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Animación de revelado lineal continuo sobre logo-lineal real */
+    @keyframes linearRevealSweep {
+      0% {
+        clip-path: inset(0 0 100% 0);
+        opacity: 0.25;
+        transform: scale(0.96);
       }
+      65% {
+        clip-path: inset(0 0 0% 0);
+        opacity: 1;
+        transform: scale(1);
+      }
+      100% {
+        clip-path: inset(0 0 0% 0);
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes linearShimmer {
+      0% { transform: translateX(-130%) skewX(-18deg); }
+      100% { transform: translateX(230%) skewX(-18deg); }
+    }
+
+    .animate-linear-reveal {
+      animation: linearRevealSweep 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .linear-shimmer-bar {
+      animation: linearShimmer 2.2s ease-in-out infinite;
     }
 
     @keyframes welcomeOverlayFade {
@@ -99,10 +133,10 @@
     }
 
     .welcome-screen-active {
-      animation: welcomeOverlayFade 3.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: welcomeOverlayFade 3.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Barra lateral vertical minimalista con despliegue animado en cascada */
+    /* Barra lateral vertical minimalista con animación escalonada */
     .sidebar-rail {
       transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -133,7 +167,7 @@
     .sidebar-expanded .rail-item:nth-child(6) .rail-label { transition-delay: 0.18s; }
 
     /* =====================================================================
-       CARNET OFICIAL ORYONX (PROPORCIÓN 1.586:1, FLIP 3D REAL Y ACABADO MARFIL)
+       CARNET OFICIAL ORYONX (PROPORCIÓN EXACTA 1.586:1, TILT 3D Y FLIP 3D)
        ===================================================================== */
     .oryx-flip-scene {
       perspective: 1400px;
@@ -156,33 +190,29 @@
       inset: 0;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      border-radius: 20px;
-      border: 1px solid rgba(199, 155, 134, 0.42);
-      background:
-        radial-gradient(circle at 86% 14%, rgba(255, 255, 255, 0.75) 0%, transparent 50%),
-        radial-gradient(circle at 12% 90%, rgba(199, 155, 134, 0.14) 0%, transparent 52%),
-        linear-gradient(135deg, #F5F1EC 0%, #EFEAE3 54%, #E6DFD6 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(199, 155, 134, 0.45);
+      background: linear-gradient(135deg, #F3EFE9 0%, #EDE8DF 55%, #E7E1D7 100%);
       box-shadow:
-        0 20px 44px -14px rgba(19, 27, 54, 0.22),
-        0 4px 12px rgba(199, 155, 134, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.88);
+        0 22px 46px -14px rgba(19, 27, 54, 0.25),
+        0 4px 14px rgba(199, 155, 134, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
       overflow: hidden;
       color: #131B36;
     }
 
-    /* Micro-textura satinada del papel marfil */
-    .oryx-card-face::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: 0.03;
-      pointer-events: none;
-      background-image: radial-gradient(#131B36 0.6px, transparent 0.6px);
-      background-size: 4px 4px;
-    }
-
     .oryx-card-back-face {
       transform: rotateY(180deg);
+    }
+
+    /* Parche sutil del mismo tono marfil satinado (#EDE8DF) para reemplazar solo el rol fijo */
+    .oryx-role-ivory-patch {
+      background: linear-gradient(135deg, #EDE8DF 0%, #E9E3D9 100%);
+      box-shadow: 0 0 12px 6px #EDE8DF;
+    }
+
+    .oryx-front-holder-halo {
+      text-shadow: 0 1px 6px rgba(237, 232, 223, 0.95), 0 0 2px rgba(255, 255, 255, 0.9);
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -193,46 +223,36 @@
 </head>
 <body class="oryx-grid-bg min-h-screen flex flex-col selection:bg-oryx-copper selection:text-oryx-navy">
 
-  <!-- DEFINICIONES SVG GLOBALES (DEGRADADOS COBRE METÁLICO, SATINADO AZULADO Y RELIEVE) -->
-  <svg width="0" height="0" class="hidden" aria-hidden="true">
-    <defs>
-      <linearGradient id="oryxCopperMetallic" x1="15%" y1="5%" x2="85%" y2="95%">
-        <stop offset="0%" stop-color="#E7C9B7" />
-        <stop offset="35%" stop-color="#DEC0AE" />
-        <stop offset="70%" stop-color="#B88E78" />
-        <stop offset="100%" stop-color="#9F7863" />
-      </linearGradient>
-      <linearGradient id="oryxSlateBlueSatin" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#8A909D" />
-        <stop offset="50%" stop-color="#9BA0AC" />
-        <stop offset="100%" stop-color="#7B8290" />
-      </linearGradient>
-      <filter id="oryxCardRelief" x="-12%" y="-12%" width="124%" height="124%">
-        <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#131B36" flood-opacity="0.18" />
-      </filter>
-    </defs>
-  </svg>
-
   <!-- CONTENEDOR DE NOTIFICACIONES FLOTANTES -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
-  <!-- BOTÓN PRIVADO DEL OWNER EN ESQUINA SUPERIOR DERECHA -->
+  <!-- BOTÓN DISCRETO PARA CARGAR ARCHIVOS LOCALES (carnet, logo-lineal, logo-3d) SI AÚN NO ESTÁN EN LA CARPETA -->
+  <button id="btn-open-quick-assets" title="Cargar tus 3 archivos reales de imagen"
+    class="fixed bottom-4 left-4 z-40 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-oryx-card/90 dark:bg-oryx-obsidianCard/90 backdrop-blur-md border border-oryx-border dark:border-oryx-obsidianBorder text-[11px] font-medium text-oryx-muted dark:text-slate-300 hover:border-oryx-copper transition-all shadow-sm cursor-pointer">
+    <span id="assets-health-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+    <span>Cargar imágenes locales</span>
+  </button>
+
+  <!-- BOTÓN PRIVADO DEL OWNER EN ESQUINA SUPERIOR DERECHA (CON logo-3d REAL) -->
   <button id="btn-owner-trigger" title="Acceso Privado Owner"
     class="fixed top-4 right-4 z-40 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-oryx-card/90 dark:bg-oryx-obsidianCard/90 backdrop-blur-md border border-oryx-border dark:border-oryx-obsidianBorder shadow-sm hover:border-oryx-copper transition-all cursor-pointer">
     <span class="relative flex h-2.5 w-2.5">
       <span id="owner-status-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
       <span id="owner-status-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-oryx-copper"></span>
     </span>
-    <span id="owner-btn-emblem" class="w-4 h-4 flex items-center justify-center"></span>
+    <img data-asset="logo3d" src="logo-3d.png" alt="Owner" class="w-5 h-5 object-contain logo-3d-blend" />
     <span class="font-serif text-[11px] font-semibold tracking-[0.22em] uppercase">Owner</span>
   </button>
 
   <!-- ===================================================================== -->
-  <!-- PANTALLA DE TRANSICIÓN DE BIENVENIDA (DIBUJO LINEAL TRAZO POR TRAZO)   -->
+  <!-- PANTALLA DE TRANSICIÓN DE BIENVENIDA (REVELADO CON logo-lineal REAL)  -->
   <!-- ===================================================================== -->
-  <div id="welcome-overlay" class="fixed inset-0 z-50 hidden bg-[#F3EFEA] dark:bg-[#0B0F1A] flex-col items-center justify-center text-center px-6">
+  <div id="welcome-overlay" class="fixed inset-0 z-50 hidden bg-[#F3EFEA] dark:bg-[#0B0F1D] flex-col items-center justify-center text-center px-6">
     <div class="max-w-md flex flex-col items-center">
-      <div id="welcome-svg-holder" class="w-36 h-40 mb-5 flex items-center justify-center"></div>
+      <div class="relative w-40 h-40 mb-5 flex items-center justify-center overflow-hidden rounded-3xl">
+        <img id="welcome-linear-img" data-asset="linear" src="logo-lineal.png" alt="OryonX" class="w-36 h-36 object-contain logo-linear-blend animate-linear-reveal" />
+        <div class="linear-shimmer-bar pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-oryx-copper/25 to-transparent"></div>
+      </div>
       <span class="font-mono text-[11px] tracking-[0.35em] text-oryx-copperDark dark:text-oryx-copper uppercase mb-2">Credencial Verificada</span>
       <h1 id="welcome-title" class="font-serif text-3xl sm:text-4xl font-bold tracking-wide mb-2">Bienvenido</h1>
       <p id="welcome-code" class="font-mono text-xs text-oryx-muted dark:text-slate-400">ORX-0000-0000</p>
@@ -240,19 +260,21 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- VISTA 1: INICIO DE SESIÓN DE MIEMBROS / ADMINS (SIN ESCÁNER)          -->
+  <!-- VISTA 1: INICIO DE SESIÓN DE MIEMBROS / ADMINS (SIN ESCÁNER QR)       -->
   <!-- ===================================================================== -->
   <main id="view-login" class="flex-1 flex items-center justify-center p-4 sm:p-6">
     <div class="w-full max-w-md">
 
-      <!-- Logo Lineal OryonX Superior -->
+      <!-- Logo Lineal Real OryonX Superior -->
       <div class="text-center mb-7">
-        <div id="login-linear-logo" class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder shadow-sm mb-4 p-3"></div>
+        <div class="inline-flex items-center justify-center w-28 h-28 rounded-3xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder shadow-sm mb-4 p-3 overflow-hidden">
+          <img data-asset="linear" src="logo-lineal.png" alt="OryonX Logo Lineal" class="w-full h-full object-contain logo-linear-blend animate-linear-reveal" />
+        </div>
         <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-[0.22em]">ORYONX</h1>
         <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Ingresa el código único de tu carnet para continuar</p>
       </div>
 
-      <!-- Tarjeta de Autenticación Marfil / Blanca -->
+      <!-- Tarjeta de Autenticación -->
       <div class="bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 sm:p-8 shadow-xl">
 
         <!-- PASO 1: CÓDIGO DEL CARNET -->
@@ -262,7 +284,7 @@
               <label for="input-orx-code" class="text-xs font-semibold uppercase tracking-wider text-oryx-muted dark:text-slate-400">Código de Carnet</label>
               <span class="font-mono text-[11px] text-oryx-copperDark dark:text-oryx-copper">CREDENCIAL ORX</span>
             </div>
-            <input id="input-orx-code" type="text" required autocomplete="off" placeholder="ORX-2360-C2H3"
+            <input id="input-orx-code" type="text" required autocomplete="off" placeholder="ORX-0000-0000"
               class="w-full px-4 py-3.5 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder font-mono text-base tracking-widest uppercase focus:outline-none focus:border-oryx-copper transition-colors" />
           </div>
 
@@ -280,7 +302,7 @@
           </div>
         </form>
 
-        <!-- PASO 2A: CREAR CONTRASEÑA (PRIMER INGRESO O TRAS APROBACIÓN DEL OWNER) -->
+        <!-- PASO 2A: CREAR CONTRASEÑA (MIEMBRO NUEVO O TRAS APROBACIÓN DEL OWNER) -->
         <form id="form-login-create-pass" class="space-y-4 hidden">
           <div class="flex items-center justify-between pb-3 border-b border-oryx-border dark:border-oryx-obsidianBorder">
             <div>
@@ -353,13 +375,15 @@
   <!-- ===================================================================== -->
   <div id="view-dashboard" class="hidden flex-1 flex min-h-screen">
 
-    <!-- BARRA DE TAREAS VERTICAL MINIMALISTA CON ANIMACIÓN EN CASCADA -->
+    <!-- BARRA DE TAREAS VERTICAL MINIMALISTA CON ANIMACIÓN ESCALONADA -->
     <aside id="left-sidebar" class="sidebar-rail sidebar-collapsed w-[74px] bg-oryx-card dark:bg-oryx-obsidianCard border-r border-oryx-border dark:border-oryx-obsidianBorder flex flex-col justify-between py-4 px-2.5 shrink-0 sticky top-0 h-screen z-30">
       <div>
-        <!-- Botón desplegar / contraer -->
+        <!-- Encabezado con logo-3d real -->
         <button id="btn-toggle-sidebar" title="Desplegar / Contraer menú"
-          class="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-oryx-cream dark:hover:bg-oryx-obsidian transition-colors mb-6 cursor-pointer">
-          <div id="sidebar-brand-icon" class="w-8 h-8 rounded-xl bg-oryx-ivory border border-oryx-copper/50 flex items-center justify-center shrink-0 p-1"></div>
+          class="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-oryx-cream dark:hover:bg-oryx-obsidian transition-colors mb-6 cursor-pointer">
+          <div class="w-9 h-9 rounded-xl bg-oryx-ivory/80 dark:bg-oryx-obsidian border border-oryx-copper/50 flex items-center justify-center shrink-0 p-1 overflow-hidden">
+            <img data-asset="logo3d" src="logo-3d.png" alt="OryonX" class="w-full h-full object-contain logo-3d-blend" />
+          </div>
           <span class="rail-label font-serif font-bold text-sm tracking-[0.22em] whitespace-nowrap">ORYONX</span>
         </button>
 
@@ -393,21 +417,21 @@
             <span class="rail-label whitespace-nowrap">Ideas</span>
           </button>
 
-          <button data-pane="notificaciones" class="rail-item flex items-center gap-3.5 p-3 rounded-2xl text-oryx-muted dark:text-slate-400 hover:bg-oryx-cream dark:hover:bg-oryx-obsidian font-medium text-sm cursor-pointer relative">
+          <button data-pane="carnet" class="rail-item flex items-center gap-3.5 p-3 rounded-2xl text-oryx-muted dark:text-slate-400 hover:bg-oryx-cream dark:hover:bg-oryx-obsidian font-medium text-sm cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+            </svg>
+            <span class="rail-label whitespace-nowrap">Mi Carnet</span>
+          </button>
+
+          <button data-pane="configuracion" class="rail-item flex items-center gap-3.5 p-3 rounded-2xl text-oryx-muted dark:text-slate-400 hover:bg-oryx-cream dark:hover:bg-oryx-obsidian font-medium text-sm cursor-pointer relative">
             <div class="relative shrink-0">
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
               <span id="member-notif-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-oryx-copper"></span>
             </div>
-            <span class="rail-label whitespace-nowrap">Notificaciones</span>
-          </button>
-
-          <button data-pane="configuracion" class="rail-item flex items-center gap-3.5 p-3 rounded-2xl text-oryx-muted dark:text-slate-400 hover:bg-oryx-cream dark:hover:bg-oryx-obsidian font-medium text-sm cursor-pointer">
-            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
             <span class="rail-label whitespace-nowrap">Configuración</span>
           </button>
         </nav>
@@ -446,15 +470,15 @@
           <div class="flex-1 space-y-6">
             <div>
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-oryx-copperDark dark:text-oryx-copper mb-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> SISTEMA ORYONX EN LÍNEA
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ECOSISTEMA ORYONX EN LÍNEA
               </div>
               <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wide">Hola, <span id="dash-greeting-name" class="text-oryx-copperDark dark:text-oryx-copper">---</span></h1>
               <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Centro unificado de identidad oficial, plataformas y actualizaciones.</p>
             </div>
 
-            <!-- Widgets Dinámicos -->
+            <!-- Widgets Dinámicos en Vivo -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <!-- Reloj Digital / Analógico en tiempo real con fecha completa -->
+              <!-- Reloj Digital + Analógico en tiempo real con fecha completa -->
               <div class="bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-4 shadow-sm flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="font-mono text-[10px] uppercase tracking-wider text-oryx-muted dark:text-slate-400">Reloj Local</div>
@@ -477,7 +501,7 @@
                   <span class="text-xs text-oryx-copperDark dark:text-oryx-copper font-medium">Ver →</span>
                 </div>
                 <div id="stat-platforms-total" class="font-serif text-2xl font-bold mt-1">0</div>
-                <div id="stat-platforms-sub" class="text-xs text-oryx-muted dark:text-slate-400 mt-0.5">Sin plataformas publicadas</div>
+                <div id="stat-platforms-sub" class="text-xs text-oryx-muted dark:text-slate-400 mt-0.5">0 plataformas creadas</div>
               </div>
 
               <!-- Estado del Sistema / Anuncios -->
@@ -491,7 +515,7 @@
               </div>
             </div>
 
-            <!-- Fila Inferior: Último Anuncio + Bloc de Notas Rápido Personal -->
+            <!-- Fila Inferior: Último Anuncio + Bloc de Notas Rápido Persistente -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-5 flex flex-col justify-between">
                 <div>
@@ -514,54 +538,53 @@
             </div>
           </div>
 
-          <!-- ESQUINA DESTACADA: CARNET OFICIAL DEL MIEMBRO (FIDELIDAD TOTAL + FLIP 3D) -->
-          <div class="w-full xl:w-[400px] shrink-0 space-y-2.5">
-            <div class="oryx-flip-scene">
+          <!-- ESQUINA DESTACADA: CARNET OFICIAL CON TU IMAGEN REAL (carnet.png) + TILT 3D + FLIP 3D -->
+          <div class="w-full xl:w-[410px] shrink-0 space-y-2.5">
+            <div class="oryx-flip-scene" onmousemove="handleCardTilt(event, 'home-flip-card')" onmouseleave="resetCardTilt('home-flip-card')">
               <div id="home-flip-card" class="oryx-flip-card select-none">
 
-                <!-- CARA FRONTAL EXACTA -->
-                <div class="oryx-card-face p-5 flex flex-col justify-between">
-                  <!-- Fondo completo opcional si el Owner subió plantilla base -->
-                  <img id="home-custom-card-bg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
+                <!-- CARA FRONTAL CON TU IMAGEN REAL INTACTA + NOMBRE/CÓDIGO + ROL -->
+                <div class="oryx-card-face">
+                  <img data-asset="carnet" src="carnet.png" alt="Carnet Oficial OryonX" class="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
 
-                  <!-- Emblema Central Grande (Aguja y Aro Cobre + X Gris Azulado + Trazos inferiores) -->
-                  <div id="home-card-center-emblem" class="absolute inset-0 flex items-center justify-center pointer-events-none z-1"></div>
+                  <!-- Parche sutil marfil satinado solo sobre el rol fijo inferior derecho para mostrar el rol dinámico del titular -->
+                  <div class="oryx-role-ivory-patch absolute bottom-[4%] right-[3.5%] w-[30%] h-[15%] rounded-lg z-1 pointer-events-none"></div>
 
-                  <!-- Esquina superior izquierda: Logo lineal OryonX | Esquina superior derecha: QR Negro Puro -->
-                  <div class="relative z-10 flex items-start justify-between">
-                    <div id="home-card-linear" class="w-11 h-12"></div>
-                    <div id="home-card-qr" class="w-14 h-14 p-0.5 flex items-center justify-center"></div>
-                  </div>
-
-                  <!-- Esquina inferior derecha: Palabra del rol en tipografía serif clásica (sin textos invasivos) -->
-                  <div class="relative z-10 flex items-end justify-end">
-                    <span id="home-card-role" class="font-serif text-sm sm:text-base font-medium tracking-[0.22em] text-oryx-navy uppercase">MIEMBRO</span>
+                  <!-- ÚNICA MODIFICACIÓN DELANTERA: Nombre completo y código ORX abajo a la izquierda + Rol abajo a la derecha -->
+                  <div class="relative z-10 w-full h-full p-4 sm:p-5 flex items-end justify-between gap-2">
+                    <div class="min-w-0 max-w-[64%] oryx-front-holder-halo">
+                      <div id="home-card-front-name" class="font-editorial font-bold text-base sm:text-lg leading-tight text-oryx-navy truncate">---</div>
+                      <div id="home-card-front-code" class="font-mono text-[10px] sm:text-[11px] font-semibold tracking-wider text-oryx-navy/85 mt-0.5">ORX-0000-0000</div>
+                    </div>
+                    <span id="home-card-role" class="font-serif text-xs sm:text-sm font-medium tracking-[0.22em] text-oryx-navy uppercase shrink-0 pb-0.5">MIEMBRO</span>
                   </div>
                 </div>
 
                 <!-- CARA REVERSA OFICIAL -->
                 <div class="oryx-card-face oryx-card-back-face p-5 flex flex-col justify-between">
                   <div class="relative z-10 flex items-center gap-3.5 border-b border-oryx-navy/15 pb-3">
-                    <img id="home-card-avatar" src="" alt="Titular" class="w-13 h-13 rounded-2xl object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0 shadow-xs" />
+                    <img id="home-card-avatar" src="" alt="Titular" class="w-13 h-13 rounded-full object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0 shadow-xs" />
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center justify-between gap-1">
-                        <span class="font-mono text-[9px] uppercase tracking-widest text-oryx-copperDark font-bold">TITULAR OFICIAL</span>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 font-mono text-[9px] font-bold">● ACTIVO</span>
+                        <span class="font-mono text-[9px] uppercase tracking-widest text-oryx-copperDark font-bold">CREDENCIAL OFICIAL</span>
+                        <span id="home-card-role-back" class="font-serif text-[10px] font-bold tracking-widest text-oryx-navy uppercase">MIEMBRO</span>
                       </div>
-                      <div id="home-card-fullname" class="font-bold text-sm text-oryx-navy truncate mt-0.5">---</div>
-                      <div id="home-card-nick" class="text-[11px] text-oryx-navy/70 truncate">@usuario</div>
+                      <div id="home-card-fullname" class="font-editorial font-bold text-base text-oryx-navy truncate mt-0.5">---</div>
+                      <div id="home-card-nick" class="text-[11px] text-oryx-navy/75 truncate">@usuario</div>
                     </div>
                   </div>
 
-                  <div class="relative z-10 my-auto py-1.5 flex items-center justify-between bg-white/55 rounded-xl px-3 py-2 border border-oryx-navy/10">
-                    <div>
-                      <div class="font-mono text-[8px] uppercase tracking-widest text-oryx-navy/60">CÓDIGO ÚNICO DE ACCESO</div>
-                      <div id="home-card-code-back" class="font-mono text-xs font-bold tracking-wider text-oryx-navy">ORX-0000-0000</div>
+                  <div class="relative z-10 my-auto bg-white/60 rounded-xl px-3 py-2 border border-oryx-navy/10 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="font-mono text-[8px] uppercase tracking-widest text-oryx-navy/60">CÓDIGO ÚNICO</span>
+                      <span id="home-card-code-back" class="font-mono text-xs font-bold tracking-wider text-oryx-navy">ORX-0000-0000</span>
                     </div>
-                    <span id="home-card-role-back" class="font-serif text-xs font-semibold tracking-widest text-oryx-copperDark uppercase">MIEMBRO</span>
+                    <p class="text-[9.5px] leading-snug text-oryx-navy/80">
+                      OryonX | Credencial oficial de miembro. Código de acceso y verificación de plataforma. Uso exclusivo del titular.
+                    </p>
                   </div>
 
-                  <div class="relative z-10 pt-2 border-t border-oryx-navy/15 flex items-center justify-between font-mono text-[9px] text-oryx-navy/75">
+                  <div class="relative z-10 pt-1.5 border-t border-oryx-navy/15 flex items-center justify-between font-mono text-[9px] text-oryx-navy/75">
                     <span>EMISIÓN: <span id="home-card-issued">---</span></span>
                     <span class="font-serif font-bold tracking-widest text-oryx-navy">ORYONX</span>
                   </div>
@@ -577,8 +600,8 @@
                 </svg>
                 <span>Voltear Carnet (Frente / Reverso)</span>
               </button>
-              <button type="button" onclick="switchDashboardPane('configuracion')" class="text-xs text-oryx-muted hover:text-oryx-copper cursor-pointer">
-                Ver en grande →
+              <button type="button" onclick="switchDashboardPane('carnet')" class="text-xs text-oryx-muted hover:text-oryx-copper cursor-pointer">
+                Ver en detalle →
               </button>
             </div>
           </div>
@@ -592,7 +615,7 @@
       <section id="pane-plataformas" class="dashboard-pane hidden space-y-6">
         <div>
           <h2 class="font-serif text-2xl font-bold tracking-wide">Plataformas Oficiales</h2>
-          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Estado operativo y versión vigente de cada plataforma creada por el Owner.</p>
+          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Estado operativo en vivo y versión vigente de cada plataforma creada por el Owner.</p>
         </div>
         <div id="member-platforms-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </section>
@@ -603,7 +626,7 @@
       <section id="pane-anuncios" class="dashboard-pane hidden space-y-6">
         <div>
           <h2 class="font-serif text-2xl font-bold tracking-wide">Anuncios y Actualizaciones</h2>
-          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Comunicados publicados por el Owner. Comenta qué te pareció cada actualización.</p>
+          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Comunicados oficiales publicados por el Owner. Comenta qué te pareció cada actualización.</p>
         </div>
         <div id="member-announcements-feed" class="space-y-5 max-w-4xl"></div>
       </section>
@@ -614,14 +637,14 @@
       <section id="pane-ideas" class="dashboard-pane hidden space-y-6">
         <div>
           <h2 class="font-serif text-2xl font-bold tracking-wide">Buzón de Ideas</h2>
-          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Propón mejoras seleccionando obligatoriamente una de las plataformas creadas por el Owner.</p>
+          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Selecciona una de las plataformas creadas por el Owner y publica tu sugerencia.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 h-fit">
             <h3 class="font-bold text-base mb-4">Publicar Idea</h3>
             <div id="ideas-no-platform-warning" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 mb-4 leading-relaxed">
-              El Owner aún no ha creado plataformas. Debes esperar a que exista al menos una plataforma publicada para asociar tu idea.
+              Aún no hay plataformas creadas por el Owner. Debes esperar a que exista al menos una plataforma publicada para asociar tu idea.
             </div>
             <form id="form-new-idea" class="space-y-4">
               <div>
@@ -632,7 +655,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Título de la Idea</label>
-                <input id="input-idea-title" type="text" required placeholder="Ej: Nueva vista de estadísticas"
+                <input id="input-idea-title" type="text" required placeholder="Ej: Panel de estadísticas en vivo"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder text-sm focus:outline-none focus:border-oryx-copper" />
               </div>
               <div>
@@ -652,35 +675,91 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- SECCIÓN 5: NOTIFICACIONES DEL SISTEMA PARA EL MIEMBRO             -->
+      <!-- SECCIÓN 5: MI CARNET OFICIAL EN DETALLE + DESCARGA                -->
       <!-- ================================================================= -->
-      <section id="pane-notificaciones" class="dashboard-pane hidden space-y-6 max-w-3xl">
-        <div class="flex items-center justify-between">
+      <section id="pane-carnet" class="dashboard-pane hidden space-y-6 max-w-3xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-serif text-2xl font-bold tracking-wide">Notificaciones</h2>
-            <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Avisos sobre tu credencial, contraseñas y nuevos anuncios.</p>
+            <h2 class="font-serif text-2xl font-bold tracking-wide">Mi Carnet Oficial</h2>
+            <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Credencial personal verificada de OryonX.</p>
           </div>
-          <button onclick="markAllMemberNotifsRead()" class="text-xs text-oryx-copperDark dark:text-oryx-copper hover:underline cursor-pointer">
-            Marcar todo como leído
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleCardFlip('detail-flip-card')" class="px-3.5 py-2 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder hover:border-oryx-copper text-xs font-semibold cursor-pointer">
+              ↻ Voltear Carnet
+            </button>
+            <button type="button" onclick="copyCurrentOrxCode()" class="px-3.5 py-2 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder hover:border-oryx-copper text-xs font-semibold cursor-pointer">
+              Copiar Código ORX
+            </button>
+            <button type="button" onclick="downloadOfficialCardPNG()" class="px-4 py-2 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shadow-sm">
+              Descargar Carnet PNG
+            </button>
+          </div>
         </div>
-        <div id="member-notifications-list" class="space-y-3"></div>
+
+        <div class="max-w-xl mx-auto oryx-flip-scene" onmousemove="handleCardTilt(event, 'detail-flip-card')" onmouseleave="resetCardTilt('detail-flip-card')">
+          <div id="detail-flip-card" class="oryx-flip-card select-none">
+
+            <!-- FRENTE EN DETALLE -->
+            <div class="oryx-card-face">
+              <img data-asset="carnet" src="carnet.png" alt="Carnet Oficial OryonX" class="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
+              <div class="oryx-role-ivory-patch absolute bottom-[4%] right-[3.5%] w-[30%] h-[15%] rounded-lg z-1 pointer-events-none"></div>
+
+              <div class="relative z-10 w-full h-full p-6 sm:p-7 flex items-end justify-between gap-3">
+                <div class="min-w-0 max-w-[65%] oryx-front-holder-halo">
+                  <div id="detail-card-front-name" class="font-editorial font-bold text-xl sm:text-2xl leading-tight text-oryx-navy truncate">---</div>
+                  <div id="detail-card-front-code" class="font-mono text-xs sm:text-sm font-semibold tracking-wider text-oryx-navy/85 mt-1">ORX-0000-0000</div>
+                </div>
+                <span id="detail-card-role" class="font-serif text-base sm:text-lg font-medium tracking-[0.24em] text-oryx-navy uppercase shrink-0 pb-0.5">MIEMBRO</span>
+              </div>
+            </div>
+
+            <!-- REVERSO EN DETALLE -->
+            <div class="oryx-card-face oryx-card-back-face p-6 sm:p-7 flex flex-col justify-between">
+              <div class="relative z-10 flex items-center gap-4 border-b border-oryx-navy/15 pb-4">
+                <img id="detail-card-avatar" src="" alt="Titular" class="w-16 h-16 rounded-full object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0 shadow-sm" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-oryx-copperDark font-bold">TITULAR VERIFICADO</span>
+                    <span id="detail-card-role-back" class="font-serif text-xs font-bold tracking-widest text-oryx-navy uppercase">MIEMBRO</span>
+                  </div>
+                  <div id="detail-card-fullname" class="font-editorial font-bold text-xl text-oryx-navy truncate mt-0.5">---</div>
+                  <div id="detail-card-nick" class="text-xs font-medium text-oryx-navy/75 truncate">@usuario</div>
+                </div>
+              </div>
+
+              <div class="relative z-10 my-auto bg-white/65 rounded-2xl px-4 py-3 border border-oryx-navy/10 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-[9px] uppercase tracking-widest text-oryx-navy/60">CÓDIGO DE ACCESO</span>
+                  <span id="detail-card-code-back" class="font-mono text-sm font-bold tracking-wider text-oryx-navy">ORX-0000-0000</span>
+                </div>
+                <p class="text-xs leading-relaxed text-oryx-navy/85">
+                  OryonX | Credencial oficial de miembro. Código de acceso y verificación de plataforma. Uso exclusivo del titular.
+                </p>
+              </div>
+
+              <div class="relative z-10 pt-3 border-t border-oryx-navy/15 flex items-center justify-between font-mono text-[10px] text-oryx-navy/75">
+                <span>EMISIÓN: <span id="detail-card-issued">---</span></span>
+                <span class="font-serif font-bold tracking-widest text-oryx-navy">ORYONX</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
       </section>
 
       <!-- ================================================================= -->
-      <!-- SECCIÓN 6: CONFIGURACIÓN (PERFIL, FOTO, APODO, TEMA Y CARNET)     -->
+      <!-- SECCIÓN 6: CONFIGURACIÓN (PERFIL, FOTO, APODO, TEMA Y AVISOS)     -->
       <!-- ================================================================= -->
       <section id="pane-configuracion" class="dashboard-pane hidden space-y-8 max-w-5xl">
         <div>
-          <h2 class="font-serif text-2xl font-bold tracking-wide">Configuración y Credencial</h2>
-          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Edita tu nombre visible, sobrenombre, foto de perfil, tema y visualiza tu carnet oficial.</p>
+          <h2 class="font-serif text-2xl font-bold tracking-wide">Configuración de Perfil</h2>
+          <p class="text-xs sm:text-sm text-oryx-muted dark:text-slate-400 mt-1">Edita tu foto de perfil, sobrenombre/apodo, tema visual y revisa tus avisos del sistema.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <!-- Formulario de Perfil -->
-          <div class="lg:col-span-6 bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 space-y-6 h-fit">
+          <div class="lg:col-span-7 bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 space-y-6 h-fit">
             <div class="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-oryx-border dark:border-oryx-obsidianBorder">
-              <img id="cfg-avatar-preview" src="" alt="Avatar" class="w-20 h-20 rounded-2xl object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0" />
+              <img id="cfg-avatar-preview" src="" alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0" />
               <div class="space-y-2">
                 <div class="text-sm font-bold">Foto de Perfil</div>
                 <div class="flex flex-wrap gap-2">
@@ -697,7 +776,7 @@
 
             <form id="form-update-member-profile" class="space-y-4">
               <div>
-                <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Nombre Visible</label>
+                <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Nombre Completo del Titular</label>
                 <input id="cfg-input-name" type="text" required
                   class="w-full px-3.5 py-2.5 rounded-xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder text-sm focus:outline-none focus:border-oryx-copper" />
               </div>
@@ -710,7 +789,7 @@
               <div class="pt-2 flex items-center justify-between">
                 <div>
                   <div class="text-sm font-bold">Tema de Interfaz</div>
-                  <div class="text-xs text-oryx-muted dark:text-slate-400">Alternar entre Marfil (#F3EFEA) y Oscuro (#0B0F1A)</div>
+                  <div class="text-xs text-oryx-muted dark:text-slate-400">Alternar entre Claro (Marfil) y Oscuro (#0B0F1D)</div>
                 </div>
                 <button type="button" onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder hover:border-oryx-copper text-xs font-semibold cursor-pointer">
                   Alternar Tema
@@ -725,68 +804,12 @@
             </form>
           </div>
 
-          <!-- Vista Detallada del Carnet Oficial (Frente / Reverso con Flip 3D) -->
-          <div class="lg:col-span-6 space-y-3">
+          <div class="lg:col-span-5 bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 space-y-4 h-fit">
             <div class="flex items-center justify-between">
-              <span class="font-serif text-sm font-bold tracking-wider uppercase">Mi Carnet Oficial</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="toggleCardFlip('cfg-flip-card')" class="px-3 py-1.5 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder hover:border-oryx-copper text-xs font-semibold cursor-pointer">
-                  ↻ Voltear
-                </button>
-                <button type="button" onclick="copyCurrentOrxCode()" class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer">
-                  Copiar Código
-                </button>
-              </div>
+              <h3 class="font-bold text-sm uppercase tracking-wider">Avisos del Sistema</h3>
+              <button onclick="markAllMemberNotifsRead()" class="text-xs text-oryx-copperDark dark:text-oryx-copper hover:underline cursor-pointer">Marcar leídos</button>
             </div>
-
-            <div class="oryx-flip-scene">
-              <div id="cfg-flip-card" class="oryx-flip-card select-none">
-
-                <!-- FRENTE AMPLIADO -->
-                <div class="oryx-card-face p-7 flex flex-col justify-between">
-                  <img id="cfg-custom-card-bg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
-                  <div id="cfg-card-center-emblem" class="absolute inset-0 flex items-center justify-center pointer-events-none z-1"></div>
-
-                  <div class="relative z-10 flex items-start justify-between">
-                    <div id="cfg-card-linear" class="w-15 h-18"></div>
-                    <div id="cfg-card-qr" class="w-18 h-18 p-0.5 flex items-center justify-center"></div>
-                  </div>
-
-                  <div class="relative z-10 flex items-end justify-end">
-                    <span id="cfg-card-role" class="font-serif text-lg sm:text-xl font-medium tracking-[0.24em] text-oryx-navy uppercase">MIEMBRO</span>
-                  </div>
-                </div>
-
-                <!-- REVERSO AMPLIADO -->
-                <div class="oryx-card-face oryx-card-back-face p-7 flex flex-col justify-between">
-                  <div class="relative z-10 flex items-center gap-4 border-b border-oryx-navy/15 pb-4">
-                    <img id="cfg-card-avatar" src="" alt="Titular" class="w-16 h-16 rounded-2xl object-cover border-2 border-oryx-copper bg-oryx-navy shrink-0 shadow-sm" />
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="font-mono text-[10px] uppercase tracking-widest text-oryx-copperDark font-bold">TITULAR VERIFICADO</span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 font-mono text-[10px] font-bold">● ACTIVO</span>
-                      </div>
-                      <div id="cfg-card-fullname" class="font-bold text-lg text-oryx-navy truncate mt-0.5">---</div>
-                      <div id="cfg-card-nick" class="text-xs font-medium text-oryx-navy/75 truncate">@usuario</div>
-                    </div>
-                  </div>
-
-                  <div class="relative z-10 my-auto bg-white/60 rounded-2xl px-4 py-3 border border-oryx-navy/10 flex items-center justify-between">
-                    <div>
-                      <div class="font-mono text-[9px] uppercase tracking-widest text-oryx-navy/60">CÓDIGO DE ACCESO Y VERIFICACIÓN</div>
-                      <div id="cfg-card-code-back" class="font-mono text-sm font-bold tracking-wider text-oryx-navy">ORX-0000-0000</div>
-                    </div>
-                    <span id="cfg-card-role-back" class="font-serif text-sm font-semibold tracking-widest text-oryx-copperDark uppercase">MIEMBRO</span>
-                  </div>
-
-                  <div class="relative z-10 pt-3 border-t border-oryx-navy/15 flex items-center justify-between font-mono text-[10px] text-oryx-navy/75">
-                    <span>EMISIÓN: <span id="cfg-card-issued">---</span></span>
-                    <span class="font-serif font-bold tracking-widest text-oryx-navy">ORYONX</span>
-                  </div>
-                </div>
-
-              </div>
-            </div>
+            <div id="member-notifications-list" class="space-y-2.5"></div>
           </div>
         </div>
       </section>
@@ -795,25 +818,83 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL RÁPIDO PARA CARGAR ARCHIVOS LOCALES (carnet, logo-lineal, logo-3d) -->
+  <!-- ===================================================================== -->
+  <div id="quick-assets-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 shadow-2xl space-y-4 relative">
+      <button onclick="document.getElementById('quick-assets-modal').classList.add('hidden')" class="absolute top-4 right-4 text-oryx-muted hover:text-rose-500 cursor-pointer text-sm">✕</button>
+      <div>
+        <h3 class="font-serif font-bold text-base tracking-wider">ARCHIVOS OFICIALES DE IMAGEN</h3>
+        <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">
+          Si estás abriendo el HTML localmente sin tener <code class="font-mono">carnet.png</code>, <code class="font-mono">logo-lineal.png</code> y <code class="font-mono">logo-3d.png</code> en la misma carpeta, selecciónalos aquí para guardarlos en tu navegador.
+        </p>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="p-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold">1. Carnet Base (carnet.png / .jfif)</div>
+            <div id="qa-status-carnet" class="text-[11px] text-oryx-muted truncate">Buscando en carpeta...</div>
+          </div>
+          <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shrink-0">
+            Elegir
+            <input type="file" accept="image/*" onchange="handleAssetFileUpload(event, 'carnet')" class="hidden" />
+          </label>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold">2. Logo Lineal (logo-lineal.png / .jfif)</div>
+            <div id="qa-status-linear" class="text-[11px] text-oryx-muted truncate">Buscando en carpeta...</div>
+          </div>
+          <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shrink-0">
+            Elegir
+            <input type="file" accept="image/*" onchange="handleAssetFileUpload(event, 'linear')" class="hidden" />
+          </label>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold">3. Logo 3D Cobre/Marino (logo-3d.png / .jfif)</div>
+            <div id="qa-status-logo3d" class="text-[11px] text-oryx-muted truncate">Buscando en carpeta...</div>
+          </div>
+          <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer shrink-0">
+            Elegir
+            <input type="file" accept="image/*" onchange="handleAssetFileUpload(event, 'logo3d')" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button onclick="document.getElementById('quick-assets-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer">
+          Listo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL Y CONSOLA PRIVADA DEL OWNER (SHA-256 + EXCLUSIVIDAD EN LÍNEA)   -->
   <!-- ===================================================================== -->
   <div id="owner-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
 
-    <!-- PANTALLA DE AUTENTICACIÓN DEL OWNER (CERO CLAVES EN TEXTO PLANO) -->
+    <!-- PANTALLA DE VERIFICACIÓN DEL OWNER (CERO CLAVES EN TEXTO PLANO) -->
     <div id="owner-auth-box" class="w-full max-w-sm bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 sm:p-7 shadow-2xl relative">
       <button onclick="closeOwnerSessionAndModal()" class="absolute top-4 right-4 text-oryx-muted hover:text-rose-500 cursor-pointer text-sm">✕</button>
       <div class="flex items-center gap-3 mb-5">
-        <div id="owner-auth-logo" class="w-11 h-11 rounded-2xl bg-oryx-ivory border border-oryx-copper/50 p-1.5 flex items-center justify-center"></div>
+        <div class="w-11 h-11 rounded-2xl bg-oryx-ivory border border-oryx-copper/50 p-1.5 flex items-center justify-center overflow-hidden">
+          <img data-asset="logo3d" src="logo-3d.png" alt="Owner" class="w-full h-full object-contain logo-3d-blend" />
+        </div>
         <div>
           <h3 class="font-serif font-bold text-base tracking-wider">ACCESO OWNER</h3>
-          <p id="owner-auth-subtitle" class="text-[11px] text-oryx-muted dark:text-slate-400">Autenticación criptográfica SHA-256</p>
+          <p id="owner-auth-subtitle" class="text-[11px] text-oryx-muted dark:text-slate-400">Verificación criptográfica SHA-256</p>
         </div>
       </div>
 
-      <!-- Ingreso de clave cuando ya existe huella SHA-256 almacenada -->
+      <!-- Ingreso de clave maestra cuando ya existe hash SHA-256 -->
       <form id="form-owner-verify" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Contraseña del Owner</label>
+          <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Clave Maestra del Owner</label>
           <input id="input-owner-secret" type="password" required autocomplete="off"
             class="w-full px-4 py-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder text-sm focus:outline-none focus:border-oryx-copper" />
         </div>
@@ -822,18 +903,18 @@
         </button>
       </form>
 
-      <!-- Configuración inicial si es la primera vez que se establece la clave -->
+      <!-- Configuración inicial la primera vez que entra el Owner -->
       <form id="form-owner-init-setup" class="space-y-4 hidden">
         <p class="text-xs text-oryx-muted dark:text-slate-400 leading-relaxed">
-          Configura la contraseña inicial del Owner. Se procesará mediante SHA-256 y nunca se guardará en texto plano.
+          Define la clave maestra inicial del Owner. Se almacenará exclusivamente mediante huella criptográfica SHA-256.
         </p>
         <div>
-          <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Nueva Contraseña</label>
+          <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Nueva Clave Maestra</label>
           <input id="input-owner-setup-1" type="password" required minlength="6" autocomplete="off"
             class="w-full px-4 py-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder text-sm focus:outline-none focus:border-oryx-copper" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Confirmar Contraseña</label>
+          <label class="block text-xs font-semibold uppercase text-oryx-muted dark:text-slate-400 mb-1">Confirmar Clave Maestra</label>
           <input id="input-owner-setup-2" type="password" required minlength="6" autocomplete="off"
             class="w-full px-4 py-3 rounded-2xl bg-oryx-cream/70 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder text-sm focus:outline-none focus:border-oryx-copper" />
         </div>
@@ -843,21 +924,23 @@
       </form>
     </div>
 
-    <!-- CONSOLA PRIVADA DEL OWNER -->
+    <!-- CONSOLA COMPLETA DEL OWNER (6 PESTAÑAS) -->
     <div id="owner-console-box" class="hidden w-full max-w-6xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
 
       <!-- Cabecera -->
       <div class="px-6 py-4 bg-oryx-cream/80 dark:bg-oryx-obsidian border-b border-oryx-border dark:border-oryx-obsidianBorder flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div id="owner-console-emblem" class="w-10 h-10 rounded-xl bg-oryx-ivory border border-oryx-copper/50 p-1 flex items-center justify-center"></div>
+          <div class="w-10 h-10 rounded-xl bg-oryx-ivory border border-oryx-copper/50 p-1 flex items-center justify-center overflow-hidden">
+            <img data-asset="logo3d" src="logo-3d.png" alt="Owner" class="w-full h-full object-contain logo-3d-blend" />
+          </div>
           <div>
             <h2 class="font-serif font-bold text-lg tracking-wider">CONSOLA PRIVADA OWNER</h2>
             <p class="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">● SESIÓN EXCLUSIVA EN LÍNEA</p>
           </div>
         </div>
         <div class="flex items-center gap-2.5">
-          <button onclick="switchOwnerTab('solicitudes')" class="px-3.5 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-            <span>🔔 Solicitudes</span>
+          <button onclick="switchOwnerTab('notificaciones')" class="px-3.5 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+            <span>🔔 Notificaciones</span>
             <span id="owner-notif-counter" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-mono">0</span>
           </button>
           <button onclick="closeOwnerSessionAndModal()" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold cursor-pointer">
@@ -869,21 +952,21 @@
       <!-- Pestañas del Owner -->
       <div class="px-6 pt-3 border-b border-oryx-border dark:border-oryx-obsidianBorder flex gap-2 overflow-x-auto">
         <button data-otab="usuarios" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-oryx-copper text-oryx-navy dark:text-oryx-cream whitespace-nowrap cursor-pointer">1. Usuarios y Carnets</button>
-        <button data-otab="solicitudes" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">2. Notificaciones y Solicitudes</button>
+        <button data-otab="notificaciones" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">2. Notificaciones</button>
         <button data-otab="plataformas" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">3. Plataformas</button>
         <button data-otab="anuncios" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">4. Anuncios</button>
-        <button data-otab="ideas" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">5. Revisión de Ideas</button>
-        <button data-otab="graficos" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">6. Personalizar Gráficos y Seguridad</button>
+        <button data-otab="ideas" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">5. Ideas de Miembros</button>
+        <button data-otab="archivos" class="otab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-oryx-muted whitespace-nowrap cursor-pointer">6. Seguridad y Archivos Oficiales</button>
       </div>
 
       <!-- Contenido Scrolleable -->
       <div class="p-6 overflow-y-auto flex-1 space-y-6">
 
-        <!-- PESTAÑA 1: GESTIÓN DE USUARIOS Y CARNET PRIVADO DEL OWNER -->
+        <!-- PESTAÑA 1: USUARIOS Y CARNET PRIVADO DEL OWNER -->
         <div id="otab-usuarios" class="otab-pane space-y-8">
           <form id="form-owner-create-user" class="bg-oryx-cream/60 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
             <div>
-              <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Nombre del Miembro</label>
+              <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Nombre Completo del Titular</label>
               <input id="owner-user-name" type="text" required placeholder="Ej: Fulanito" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-xs" />
             </div>
             <div>
@@ -912,7 +995,7 @@
                   <th class="py-3 px-3">Código ORX</th>
                   <th class="py-3 px-3">Titular</th>
                   <th class="py-3 px-3">Rol</th>
-                  <th class="py-3 px-3">Estado</th>
+                  <th class="py-3 px-3">Contraseña</th>
                   <th class="py-3 px-3 text-right">Acciones</th>
                 </tr>
               </thead>
@@ -920,29 +1003,25 @@
             </table>
           </div>
 
-          <!-- Vista privada del Carnet del Owner (NUNCA visible para miembros) -->
+          <!-- Carnet Privado del Owner (Totalmente oculto para miembros/admins) -->
           <div class="pt-6 border-t border-oryx-border dark:border-oryx-obsidianBorder">
             <div class="flex items-center justify-between mb-4">
               <div>
-                <h3 class="font-serif font-bold text-base">Carnet Oficial del Owner (Vista Privada)</h3>
-                <p class="text-xs text-oryx-muted">Esta credencial pertenece exclusivamente al Owner y jamás se muestra a los miembros.</p>
+                <h3 class="font-serif font-bold text-base">Carnet Oficial del Owner (Exclusivo y Bloqueado para Otros)</h3>
+                <p class="text-xs text-oryx-muted">Credencial privada del Owner basada en tu diseño original.</p>
               </div>
               <span class="font-mono text-xs px-3 py-1 rounded-lg bg-oryx-copper/15 text-oryx-copperDark dark:text-oryx-copper font-bold">OWNER</span>
             </div>
 
             <div class="max-w-lg mx-auto oryx-flip-scene">
               <div class="oryx-flip-card select-none">
-                <div class="oryx-card-face p-7 flex flex-col justify-between">
-                  <img id="owner-custom-card-bg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
-                  <div id="owner-card-center-emblem" class="absolute inset-0 flex items-center justify-center pointer-events-none z-1"></div>
-
-                  <div class="relative z-10 flex items-start justify-between">
-                    <div id="owner-card-linear" class="w-15 h-18"></div>
-                    <div id="owner-card-qr" class="w-18 h-18 p-0.5 flex items-center justify-center"></div>
-                  </div>
-
-                  <div class="relative z-10 flex items-end justify-end">
-                    <span class="font-serif text-xl sm:text-2xl font-medium tracking-[0.22em] text-oryx-navy">OWNER</span>
+                <div class="oryx-card-face">
+                  <img data-asset="carnet" src="carnet.png" alt="Carnet Oficial Owner" class="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
+                  <div class="relative z-10 w-full h-full p-6 flex items-end justify-between">
+                    <div class="oryx-front-holder-halo">
+                      <div class="font-editorial font-bold text-lg text-oryx-navy">OWNER</div>
+                      <div class="font-mono text-[11px] font-semibold tracking-wider text-oryx-navy/85">ORX-OWNER-MASTER</div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -951,15 +1030,15 @@
         </div>
 
         <!-- PESTAÑA 2: NOTIFICACIONES Y SOLICITUDES DE CONTRASEÑA -->
-        <div id="otab-solicitudes" class="otab-pane hidden space-y-4">
+        <div id="otab-notificaciones" class="otab-pane hidden space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-base">Solicitudes de Cambio de Contraseña</h3>
+            <h3 class="font-bold text-base">Notificaciones y Solicitudes de Contraseña</h3>
             <button onclick="clearResolvedRequests()" class="text-xs text-oryx-muted hover:text-oryx-copper cursor-pointer">Limpiar resueltas</button>
           </div>
           <div id="owner-requests-list" class="space-y-3"></div>
         </div>
 
-        <!-- PESTAÑA 3: GESTIÓN DE PLATAFORMAS (INICIA EN 0) -->
+        <!-- PESTAÑA 3: PLATAFORMAS (INICIA EN 0) -->
         <div id="otab-plataformas" class="otab-pane hidden space-y-6">
           <form id="form-owner-create-platform" class="bg-oryx-cream/60 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <div>
@@ -990,7 +1069,7 @@
           <div id="owner-platforms-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- PESTAÑA 4: APARTADO DE ANUNCIOS -->
+        <!-- PESTAÑA 4: ANUNCIOS -->
         <div id="otab-anuncios" class="otab-pane hidden space-y-6">
           <form id="form-owner-create-ann" class="bg-oryx-cream/60 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-4 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -999,13 +1078,13 @@
                 <input id="owner-ann-title" type="text" required placeholder="Ej: Nueva actualización disponible" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-xs" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Versión / Etiqueta</label>
-                <input id="owner-ann-tag" type="text" required placeholder="v1.0.0" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder font-mono text-xs" />
+                <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Versión (Opcional)</label>
+                <input id="owner-ann-tag" type="text" placeholder="v1.0.0" class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder font-mono text-xs" />
               </div>
             </div>
             <div>
               <label class="block text-[11px] font-semibold uppercase text-oryx-muted mb-1">Contenido del Comunicado</label>
-              <textarea id="owner-ann-content" rows="2" required placeholder="Explica las novedades para los miembros..." class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-xs"></textarea>
+              <textarea id="owner-ann-content" rows="2" required placeholder="Escribe los detalles de la actualización para los miembros..." class="w-full px-3 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-xs"></textarea>
             </div>
             <button type="submit" class="py-2.5 px-5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy font-semibold text-xs cursor-pointer">
               Publicar Anuncio
@@ -1015,10 +1094,10 @@
           <div id="owner-announcements-list" class="space-y-4"></div>
         </div>
 
-        <!-- PESTAÑA 5: REVISIÓN DE IDEAS (FILTRABLE Y DESTACABLE) -->
+        <!-- PESTAÑA 5: IDEAS DE MIEMBROS -->
         <div id="otab-ideas" class="otab-pane hidden space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h3 class="font-bold text-base">Ideas de los Miembros</h3>
+            <h3 class="font-bold text-base">Ideas Enviadas por Miembros</h3>
             <select id="owner-filter-ideas-plat" onchange="renderOwnerIdeasList()"
               class="px-3 py-1.5 rounded-xl bg-oryx-cream dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder text-xs">
               <option value="ALL">Todas las plataformas</option>
@@ -1027,72 +1106,86 @@
           <div id="owner-ideas-list" class="space-y-3"></div>
         </div>
 
-        <!-- PESTAÑA 6: PERSONALIZAR GRÁFICOS OFICIALES Y SEGURIDAD SHA-256 -->
-        <div id="otab-graficos" class="otab-pane hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Carga opcional de imágenes originales (.jfif / .png) -->
+        <!-- PESTAÑA 6: SEGURIDAD Y ARCHIVOS OFICIALES -->
+        <div id="otab-archivos" class="otab-pane hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Reemplazar / subir archivos reales -->
           <div class="bg-oryx-cream/60 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-5 space-y-4">
             <div>
-              <h3 class="font-bold text-base">Personalizar Gráficos Oficiales</h3>
+              <h3 class="font-bold text-base">Archivos Oficiales de OryonX</h3>
               <p class="text-xs text-oryx-muted mt-1 leading-relaxed">
-                Opcional: carga tus archivos de imagen originales (.jfif / .png) del logo lineal o del diseño base del carnet desde tu dispositivo para guardarlos en localStorage y mostrarlos directamente.
+                Carga o reemplaza directamente <code class="font-mono">carnet.png</code>, <code class="font-mono">logo-lineal.png</code> y <code class="font-mono">logo-3d.png</code> (admite .png, .jpg, .jpeg y .jfif) para almacenarlos en <code class="font-mono">localStorage</code>.
               </p>
             </div>
 
-            <div class="space-y-3">
-              <div class="p-3.5 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-2">
                 <div>
-                  <div class="text-xs font-bold">Logo Lineal Oficial (.jfif / .png)</div>
-                  <div id="custom-linear-status" class="text-[11px] text-oryx-muted">Usando monograma vectorial de precisión</div>
+                  <div class="text-xs font-bold">Plantilla Base Carnet (carnet.png)</div>
+                  <div id="owner-asset-status-carnet" class="text-[11px] text-oryx-muted">Detectando archivo...</div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
                   <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer">
                     Subir
-                    <input id="upload-custom-linear" type="file" accept="image/*" class="hidden" />
+                    <input type="file" accept="image/*" onchange="handleAssetFileUpload(event, 'carnet')" class="hidden" />
                   </label>
-                  <button type="button" onclick="resetCustomGraphic('linear')" class="px-2.5 py-1.5 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder text-xs cursor-pointer">Restaurar</button>
+                  <button type="button" onclick="clearSavedAsset('carnet')" class="px-2.5 py-1.5 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder text-xs cursor-pointer">Limpiar</button>
                 </div>
               </div>
 
-              <div class="p-3.5 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-3">
+              <div class="p-3 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-2">
                 <div>
-                  <div class="text-xs font-bold">Fondo / Base del Carnet (.jfif / .png)</div>
-                  <div id="custom-card-status" class="text-[11px] text-oryx-muted">Usando diseño vectorial oficial marfil/cobre</div>
+                  <div class="text-xs font-bold">Logo Lineal Azul Marino (logo-lineal.png)</div>
+                  <div id="owner-asset-status-linear" class="text-[11px] text-oryx-muted">Detectando archivo...</div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
                   <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer">
                     Subir
-                    <input id="upload-custom-card" type="file" accept="image/*" class="hidden" />
+                    <input type="file" accept="image/*" onchange="handleAssetFileUpload(event, 'linear')" class="hidden" />
                   </label>
-                  <button type="button" onclick="resetCustomGraphic('card')" class="px-2.5 py-1.5 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder text-xs cursor-pointer">Restaurar</button>
+                  <button type="button" onclick="clearSavedAsset('linear')" class="px-2.5 py-1.5 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder text-xs cursor-pointer">Limpiar</button>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold">Emblema 3D Cobre/Marino (logo-3d.png)</div>
+                  <div id="owner-asset-status-logo3d" class="text-[11px] text-oryx-muted">Detectando archivo...</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-3 py-1.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold cursor-pointer">
+                    Subir
+                    <input type="file" accept="image/*" onchange="handleAssetFileUpload(event, 'logo3d')" class="hidden" />
+                  </label>
+                  <button type="button" onclick="clearSavedAsset('logo3d')" class="px-2.5 py-1.5 rounded-xl border border-oryx-border dark:border-oryx-obsidianBorder text-xs cursor-pointer">Limpiar</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Cambio de contraseña del Owner (SHA-256) -->
+          <!-- Cambiar clave maestra del Owner (SHA-256) -->
           <div class="bg-oryx-cream/60 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder rounded-2xl p-5 space-y-4">
             <div>
-              <h3 class="font-bold text-base">Cambiar Contraseña del Owner</h3>
+              <h3 class="font-bold text-base">Cambiar Clave Maestra del Owner</h3>
               <p class="text-xs text-oryx-muted mt-1 leading-relaxed">
-                Valida tu clave actual y define una nueva mediante hash criptográfico SHA-256.
+                Valida tu clave maestra actual y establece una nueva mediante SHA-256.
               </p>
             </div>
 
             <form id="form-owner-change-secret" class="space-y-3">
               <div>
-                <label class="block text-xs font-semibold uppercase text-oryx-muted mb-1">Contraseña Actual</label>
+                <label class="block text-xs font-semibold uppercase text-oryx-muted mb-1">Clave Maestra Actual</label>
                 <input id="owner-old-secret" type="password" required autocomplete="off" class="w-full px-3.5 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-semibold uppercase text-oryx-muted mb-1">Nueva Contraseña</label>
+                <label class="block text-xs font-semibold uppercase text-oryx-muted mb-1">Nueva Clave Maestra</label>
                 <input id="owner-new-secret-1" type="password" required minlength="6" autocomplete="off" class="w-full px-3.5 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-semibold uppercase text-oryx-muted mb-1">Confirmar Nueva Contraseña</label>
+                <label class="block text-xs font-semibold uppercase text-oryx-muted mb-1">Confirmar Nueva Clave Maestra</label>
                 <input id="owner-new-secret-2" type="password" required minlength="6" autocomplete="off" class="w-full px-3.5 py-2 rounded-xl bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder text-sm" />
               </div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy font-semibold text-xs cursor-pointer">
-                Actualizar Contraseña SHA-256
+                Actualizar Clave SHA-256
               </button>
             </form>
           </div>
@@ -1104,118 +1197,182 @@
 
   <script>
     // =========================================================================
-    // 1. MONOGRAMA VECTORIAL DE ALTA PRECISIÓN ORYONX (LINEAL + CARNET RELIEVE)
+    // 1. GESTIÓN DE TUS 3 ARCHIVOS REALES (carnet, logo-lineal, logo-3d)
+    //    Con autodetección de .png, .jpg, .jpeg y .jfif + carga local
     // =========================================================================
-    function getOryonxLinearMarkup(animated = false, stroke = '#131B36') {
-      if (state && state.customLinearImg && !animated) {
-        return `<img src="${state.customLinearImg}" alt="OryonX" class="w-full h-full object-contain rounded-lg" />`;
+    const ASSETS_STORAGE_KEY = 'oryonx_official_assets_v1';
+    const ASSET_CANDIDATES = {
+      carnet: ['carnet.png', 'carnet.jpg', 'carnet.jpeg', 'carnet.jfif'],
+      linear: ['logo-lineal.png', 'logo-lineal.jpg', 'logo-lineal.jpeg', 'logo-lineal.jfif'],
+      logo3d: ['logo-3d.png', 'logo-3d.jpg', 'logo-3d.jpeg', 'logo-3d.jfif']
+    };
+
+    const resolvedAssets = {
+      carnet: null,
+      linear: null,
+      logo3d: null
+    };
+
+    function loadStoredAssets() {
+      try {
+        const raw = localStorage.getItem(ASSETS_STORAGE_KEY);
+        if (!raw) return {};
+        return JSON.parse(raw);
+      } catch (e) {
+        return {};
       }
-      const s1 = animated ? 'class="oryx-draw-stroke-1"' : '';
-      const s2 = animated ? 'class="oryx-draw-stroke-2"' : '';
-      return `
-        <svg viewBox="0 0 220 245" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
-          <!-- Aguja / Corona arquitectónica estrecha de líneas verticales simétricas culminando en punta afilada -->
-          <path ${s1} d="M93 66 V47 L110 15 L127 47 V66" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path ${s1} d="M102 66 V33 L110 15 L118 33 V66" stroke="${stroke}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-          <line ${s1} x1="110" y1="18" x2="110" y2="66" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round"/>
-
-          <!-- Anillo grueso 'O' / espiral abierta con doble trazo caligráfico -->
-          <path ${s1} d="M68 124 C52 96, 74 68, 110 68 C148 68, 170 100, 159 136 C148 172, 105 186, 68 179 C44 174, 34 156, 43 142 C50 131, 64 134, 66 144" stroke="${stroke}" stroke-width="3.3" stroke-linecap="round"/>
-          <path ${s2} d="M85 145 C70 120, 83 86, 112 86 C138 86, 146 113, 135 137 C124 161, 90 171, 60 164 C49 162, 47 151, 53 145" stroke="${stroke}" stroke-width="2.9" stroke-linecap="round"/>
-
-          <!-- 'X' caligráfica fluida de trazos curvos entrelazados con el anillo -->
-          <path ${s2} d="M58 120 C79 141, 128 164, 146 196 C157 213, 176 215, 187 204 C176 209, 163 202, 154 187 C137 156, 94 135, 62 118 Z" stroke="${stroke}" stroke-width="2.9" stroke-linejoin="round"/>
-          <path ${s2} d="M51 173 C34 173, 27 192, 38 207 C51 224, 90 220, 127 190 C155 167, 170 144, 183 144 C192 144, 194 152, 189 158 C198 150, 194 135, 181 135 C164 135, 146 156, 118 180 C86 206, 56 210, 47 197 C40 188, 45 177, 53 175" stroke="${stroke}" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      `;
     }
 
-    function getOryonxCardCenterEmblemSVG() {
-      return `
-        <svg viewBox="0 0 320 265" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
-          <!-- Extensiones lineales geométricas que descienden hacia el borde inferior de la tarjeta -->
-          <path d="M92 265 C70 232, 86 198, 114 205 C93 208, 86 234, 103 265" stroke="#8E94A0" stroke-opacity="0.48" stroke-width="4.5" fill="none"/>
-          <path d="M142 265 C182 232, 220 188, 240 160 C253 145, 268 152, 261 167 C272 152, 261 136, 244 143 C219 154, 186 202, 129 265" stroke="#8E94A0" stroke-opacity="0.52" stroke-width="5" fill="none"/>
-          <path d="M174 206 L228 265 M198 190 L262 265" stroke="#8E94A0" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
-
-          <g filter="url(#oryxCardRelief)">
-            <!-- Aguja/corona arquitectónica superior de líneas verticales simétricas en Cobre Metálico -->
-            <path d="M141 68 V46 L160 10 L179 46 V68" stroke="url(#oryxCopperMetallic)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M150 68 V31 L160 10 L170 31 V68" stroke="url(#oryxCopperMetallic)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <line x1="160" y1="14" x2="160" y2="68" stroke="url(#oryxCopperMetallic)" stroke-width="4.5" stroke-linecap="round"/>
-
-            <!-- 'X' caligráfica fluida inferior en Gris Azulado Satinado -->
-            <path d="M100 130 C109 150, 158 174, 188 212 C201 229, 227 234, 240 216 C227 225, 212 218, 201 199 C175 156, 124 143, 100 130 Z" fill="url(#oryxSlateBlueSatin)"/>
-            <path d="M94 190 C70 188, 61 214, 76 234 C94 256, 141 245, 184 206 C212 180, 227 154, 240 154 C249 154, 251 165, 244 171 C255 160, 251 143, 236 143 C214 143, 195 169, 165 197 C128 230, 94 234, 83 219 C74 206, 81 195, 94 190 Z" fill="url(#oryxSlateBlueSatin)"/>
-            <path d="M98 143 C76 141, 68 162, 81 180 C94 195, 130 193, 158 175 L147 169 C124 182, 94 184, 87 171 C81 160, 87 150, 100 150 Z" fill="url(#oryxSlateBlueSatin)"/>
-
-            <!-- Anillo grueso 'O' / espiral abierta en Cobre Metálico degradado -->
-            <path d="M111 137 C92 105, 117 70, 160 70 C205 70, 229 109, 214 150 C199 191, 145 206, 102 195 C81 189, 72 169, 83 154 C79 169, 89 182, 111 184 C150 189, 186 169, 195 137 C203 107, 184 85, 158 85 C130 85, 115 109, 132 150 C113 135, 111 137, 111 137 Z" fill="url(#oryxCopperMetallic)"/>
-          </g>
-        </svg>
-      `;
+    function probeSingleImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(src);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
     }
 
-    // Generador QR SVG puro en negro puro (#131B36 / #000000) sobre fondo marfil transparente
-    const OFFICIAL_QR_MESSAGE = "OryonX | Credencial oficial de miembro. Código de acceso y verificación de plataforma. Uso exclusivo del titular.";
-
-    function generateQRCodeSVG(payload = OFFICIAL_QR_MESSAGE) {
-      let h1 = 2166136261;
-      let h2 = 374761393;
-      for (let i = 0; i < payload.length; i++) {
-        const ch = payload.charCodeAt(i);
-        h1 ^= ch;
-        h1 = Math.imul(h1, 16777619);
-        h2 ^= ch * (i + 1);
-        h2 = Math.imul(h2, 668265263);
+    async function resolveAssetSource(key) {
+      const saved = loadStoredAssets();
+      if (saved[key]) {
+        resolvedAssets[key] = saved[key];
+        return saved[key];
       }
-      const size = 25;
-      let cells = '';
-      const isFinder = (r, c) =>
-        (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-      const isAlign = (r, c) =>
-        (r >= size - 9 && r <= size - 5 && c >= size - 9 && c <= size - 5);
-
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (isFinder(r, c) || isAlign(r, c)) continue;
-          if (r === 6 || c === 6) {
-            if ((r + c) % 2 === 0) cells += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0B0E17"/>`;
-            continue;
-          }
-          h1 = (Math.imul(h1 ^ r, 1664525) + 1013904223) >>> 0;
-          h2 = (Math.imul(h2 ^ c, 22695477) + 1) >>> 0;
-          if (((h1 ^ h2) & 1) === 1) {
-            cells += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0B0E17"/>`;
-          }
+      for (const candidate of ASSET_CANDIDATES[key]) {
+        const found = await probeSingleImage(candidate);
+        if (found) {
+          resolvedAssets[key] = found;
+          return found;
         }
       }
+      resolvedAssets[key] = null;
+      return null;
+    }
 
-      const finder = (x, y) => `
-        <rect x="${x}" y="${y}" width="7" height="7" fill="#0B0E17"/>
-        <rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#EFEAE3"/>
-        <rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0B0E17"/>
-      `;
+    async function applyAllOfficialAssets() {
+      await Promise.all([
+        resolveAssetSource('carnet'),
+        resolveAssetSource('linear'),
+        resolveAssetSource('logo3d')
+      ]);
 
-      const align = (x, y) => `
-        <rect x="${x}" y="${y}" width="5" height="5" fill="#0B0E17"/>
-        <rect x="${x + 1}" y="${y + 1}" width="3" height="3" fill="#EFEAE3"/>
-        <rect x="${x + 2}" y="${y + 2}" width="1" height="1" fill="#0B0E17"/>
-      `;
+      document.querySelectorAll('img[data-asset]').forEach(img => {
+        const key = img.dataset.asset;
+        if (resolvedAssets[key]) {
+          img.src = resolvedAssets[key];
+          img.classList.remove('opacity-0');
+        }
+      });
 
-      return `
-        <svg viewBox="0 0 25 25" class="w-full h-full" shape-rendering="crispEdges" aria-label="Código QR Oficial OryonX">
-          ${finder(0, 0)}
-          ${finder(18, 0)}
-          ${finder(0, 18)}
-          ${align(16, 16)}
-          ${cells}
-        </svg>
-      `;
+      const allReady = Boolean(resolvedAssets.carnet && resolvedAssets.linear && resolvedAssets.logo3d);
+      const dot = document.getElementById('assets-health-dot');
+      if (dot) {
+        dot.className = allReady
+          ? 'w-2 h-2 rounded-full bg-emerald-500'
+          : 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      }
+
+      const updateStatus = (elId, key, fileLabel) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const saved = loadStoredAssets();
+        if (saved[key]) el.textContent = 'Cargado desde equipo (localStorage)';
+        else if (resolvedAssets[key]) el.textContent = `Detectado: ${resolvedAssets[key]}`;
+        else el.textContent = `Falta ${fileLabel} (usa "Elegir" / "Subir")`;
+      };
+
+      updateStatus('qa-status-carnet', 'carnet', 'carnet.png');
+      updateStatus('qa-status-linear', 'linear', 'logo-lineal.png');
+      updateStatus('qa-status-logo3d', 'logo3d', 'logo-3d.png');
+      updateStatus('owner-asset-status-carnet', 'carnet', 'carnet.png');
+      updateStatus('owner-asset-status-linear', 'linear', 'logo-lineal.png');
+      updateStatus('owner-asset-status-logo3d', 'logo3d', 'logo-3d.png');
+    }
+
+    function handleAssetFileUpload(event, key) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const saved = loadStoredAssets();
+          saved[key] = ev.target.result;
+          localStorage.setItem(ASSETS_STORAGE_KEY, JSON.stringify(saved));
+          await applyAllOfficialAssets();
+          showToast('Imagen oficial guardada y aplicada.', 'success');
+        } catch (err) {
+          showToast('La imagen es demasiado pesada para localStorage. Usa una versión más ligera.', 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function clearSavedAsset(key) {
+      const saved = loadStoredAssets();
+      delete saved[key];
+      localStorage.setItem(ASSETS_STORAGE_KEY, JSON.stringify(saved));
+      await applyAllOfficialAssets();
+      showToast('Archivo restaurado a búsqueda automática en carpeta.');
+    }
+
+    document.getElementById('btn-open-quick-assets').addEventListener('click', () => {
+      applyAllOfficialAssets();
+      document.getElementById('quick-assets-modal').classList.remove('hidden');
+    });
+
+    // Descarga del Carnet Oficial con el nombre, código y rol del titular sobre carnet.png
+    async function downloadOfficialCardPNG() {
+      const user = getActiveMember();
+      if (!user) return;
+      if (!resolvedAssets.carnet) {
+        showToast('Primero asegúrate de tener carnet.png cargado.', 'error');
+        return;
+      }
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 1586;
+        canvas.height = img.naturalHeight || 1000;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // Parche sutil marfil satinado sobre el rol fijo inferior derecho
+        ctx.fillStyle = '#EDE8DF';
+        ctx.fillRect(w * 0.66, h * 0.80, w * 0.31, h * 0.16);
+
+        // Nombre completo del titular abajo a la izquierda
+        ctx.fillStyle = '#131B36';
+        ctx.font = `700 ${Math.round(h * 0.056)}px "Cormorant Garamond", Georgia, serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(user.name, w * 0.055, h * 0.875);
+
+        // Código único ORX abajo a la izquierda
+        ctx.fillStyle = 'rgba(19, 27, 54, 0.85)';
+        ctx.font = `600 ${Math.round(h * 0.028)}px "JetBrains Mono", monospace`;
+        ctx.fillText(user.code, w * 0.055, h * 0.925);
+
+        // Rol oficial abajo a la derecha
+        ctx.fillStyle = '#131B36';
+        ctx.font = `500 ${Math.round(h * 0.044)}px "Cinzel", Georgia, serif`;
+        ctx.textAlign = 'right';
+        ctx.fillText(user.role, w * 0.945, h * 0.915);
+
+        const link = document.createElement('a');
+        link.download = `${user.code}-ORYONX.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Carnet oficial descargado en PNG.', 'success');
+      };
+      img.src = resolvedAssets.carnet;
     }
 
     // =========================================================================
-    // 2. SEGURIDAD SHA-256 Y CONTROL DE SESIÓN EXCLUSIVA DEL OWNER
+    // 2. SEGURIDAD SHA-256 Y EXCLUSIVIDAD EN LÍNEA DEL OWNER
     // =========================================================================
     const OWNER_HASH_STORAGE = 'oryonx_owner_sha256_v1';
     const OWNER_ONLINE_STORAGE = 'oryonx_owner_online_lock_v1';
@@ -1278,13 +1435,11 @@
       const onlineNow = isOwnerOnline || isOwnerActiveElsewhere();
 
       if (onlineNow) {
-        ping.classList.remove('hidden');
-        ping.classList.remove('bg-amber-400');
+        ping.classList.remove('hidden', 'bg-amber-400');
         ping.classList.add('bg-emerald-400');
         dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
       } else if (pending > 0) {
-        ping.classList.remove('hidden');
-        ping.classList.remove('bg-emerald-400');
+        ping.classList.remove('hidden', 'bg-emerald-400');
         ping.classList.add('bg-amber-400');
         dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500';
       } else {
@@ -1298,24 +1453,22 @@
     }
 
     // =========================================================================
-    // 3. ESTADO GLOBAL DE LA APLICACIÓN (0 PLATAFORMAS INICIALES)
+    // 3. ESTADO GLOBAL DE LA APLICACIÓN (0 PLATAFORMAS PRECARGADAS)
     // =========================================================================
-    const STORAGE_KEY = 'oryonx_hub_data_v4';
+    const STORAGE_KEY = 'oryonx_hub_data_v5';
 
     const PRESET_AVATARS = [
       "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#131B36"/><circle cx="50" cy="38" r="18" fill="#C79B86"/><path d="M20 88 C20 66 80 66 80 88" fill="#C79B86"/></svg>`),
-      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1E294D"/><circle cx="50" cy="38" r="18" fill="#EFEAE3"/><path d="M20 88 C20 66 80 66 80 88" fill="#EFEAE3"/></svg>`),
-      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#EFEAE3"/><circle cx="50" cy="38" r="18" fill="#131B36"/><path d="M20 88 C20 66 80 66 80 88" fill="#131B36"/></svg>`)
+      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1E294D"/><circle cx="50" cy="38" r="18" fill="#EDE8DF"/><path d="M20 88 C20 66 80 66 80 88" fill="#EDE8DF"/></svg>`),
+      "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#EDE8DF"/><circle cx="50" cy="38" r="18" fill="#131B36"/><path d="M20 88 C20 66 80 66 80 88" fill="#131B36"/></svg>`)
     ];
 
     const DEFAULT_STATE = {
       theme: 'light',
       activeMemberCode: null,
       personalNotes: '',
-      customLinearImg: null,
-      customCardBgImg: null,
       users: [],
-      platforms: [], // Inicia completamente vacío (0 plataformas)
+      platforms: [], // 0 plataformas precargadas al inicio
       announcements: [],
       ideas: [],
       requests: [],
@@ -1369,37 +1522,18 @@
     }
 
     // =========================================================================
-    // 4. TEMA CLARO / OSCURO, RELOJ EN VIVO Y FLIP 3D DEL CARNET
+    // 4. TEMA CLARO / OSCURO, RELOJ EN VIVO, TILT 3D Y FLIP 3D DEL CARNET
     // =========================================================================
     function applyTheme(mode) {
       state.theme = mode;
       if (mode === 'dark') document.documentElement.classList.add('dark');
       else document.documentElement.classList.remove('dark');
       saveState();
-      renderBrandMarks();
     }
 
     function toggleTheme() {
       applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-      showToast(`Tema ${state.theme === 'dark' ? 'Oscuro (#0B0F1A)' : 'Marfil (#F3EFEA)'} activado.`);
-    }
-
-    function renderBrandMarks() {
-      const stroke = state.theme === 'dark' ? '#C79B86' : '#131B36';
-      const loginLogo = document.getElementById('login-linear-logo');
-      if (loginLogo) loginLogo.innerHTML = getOryonxLinearMarkup(true, stroke);
-
-      const sidebarIcon = document.getElementById('sidebar-brand-icon');
-      if (sidebarIcon) sidebarIcon.innerHTML = getOryonxLinearMarkup(false, '#131B36');
-
-      const ownerBtnEmblem = document.getElementById('owner-btn-emblem');
-      if (ownerBtnEmblem) ownerBtnEmblem.innerHTML = getOryonxLinearMarkup(false, stroke);
-
-      const ownerAuthLogo = document.getElementById('owner-auth-logo');
-      if (ownerAuthLogo) ownerAuthLogo.innerHTML = getOryonxLinearMarkup(false, '#131B36');
-
-      const ownerConsoleEmblem = document.getElementById('owner-console-emblem');
-      if (ownerConsoleEmblem) ownerConsoleEmblem.innerHTML = getOryonxCardCenterEmblemSVG();
+      showToast(`Tema ${state.theme === 'dark' ? 'Oscuro (#0B0F1D)' : 'Claro (Marfil)'} activado.`);
     }
 
     function updateLiveClock() {
@@ -1424,11 +1558,28 @@
 
     function toggleCardFlip(cardId) {
       const card = document.getElementById(cardId);
-      if (card) card.classList.toggle('is-flipped');
+      if (!card) return;
+      card.style.transform = '';
+      card.classList.toggle('is-flipped');
+    }
+
+    function handleCardTilt(e, cardId) {
+      const card = document.getElementById(cardId);
+      if (!card || card.classList.contains('is-flipped')) return;
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = `rotateY(${(x * 10).toFixed(2)}deg) rotateX(${(-y * 10).toFixed(2)}deg)`;
+    }
+
+    function resetCardTilt(cardId) {
+      const card = document.getElementById(cardId);
+      if (!card || card.classList.contains('is-flipped')) return;
+      card.style.transform = '';
     }
 
     // =========================================================================
-    // 5. FLUJO DE INICIO DE SESIÓN DE MIEMBROS Y RECUPERACIÓN
+    // 5. FLUJO DE INICIO DE SESIÓN Y RECUPERACIÓN DE MIEMBROS
     // =========================================================================
     function resetLoginFlow() {
       candidateLoginCode = null;
@@ -1531,10 +1682,12 @@
 
     function playWelcomeTransition(member, onComplete) {
       const overlay = document.getElementById('welcome-overlay');
-      const holder = document.getElementById('welcome-svg-holder');
-      const stroke = state.theme === 'dark' ? '#C79B86' : '#131B36';
+      const img = document.getElementById('welcome-linear-img');
 
-      holder.innerHTML = getOryonxLinearMarkup(true, stroke);
+      img.classList.remove('animate-linear-reveal');
+      void img.offsetWidth;
+      img.classList.add('animate-linear-reveal');
+
       document.getElementById('welcome-title').textContent = `Bienvenido, ${member.nickname || member.name}`;
       document.getElementById('welcome-code').textContent = `${member.name} · ${member.code}`;
 
@@ -1545,11 +1698,11 @@
         overlay.classList.add('hidden');
         overlay.classList.remove('flex', 'welcome-screen-active');
         if (onComplete) onComplete();
-      }, 3050);
+      }, 3000);
     }
 
     // =========================================================================
-    // 6. PANEL PRINCIPAL DE MIEMBROS / ADMINS
+    // 6. DASHBOARD PRINCIPAL DE MIEMBROS / ADMINS
     // =========================================================================
     function getActiveMember() {
       return state.users.find(u => u.code === state.activeMemberCode) || null;
@@ -1571,7 +1724,6 @@
       showToast('Sesión cerrada.');
     });
 
-    // Barra vertical minimalista animada en cascada
     document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
       const rail = document.getElementById('left-sidebar');
       if (rail.classList.contains('sidebar-collapsed')) {
@@ -1603,27 +1755,12 @@
     }
 
     function renderOfficialCardInstances(user) {
-      const linearSVG = getOryonxLinearMarkup(false, '#131B36');
-      const qrSVG = generateQRCodeSVG(OFFICIAL_QR_MESSAGE);
-      const centerEmblemSVG = getOryonxCardCenterEmblemSVG();
       const avatarSrc = user.avatar || PRESET_AVATARS[0];
       const nickHandle = user.nickname ? `@${user.nickname}` : `@${user.name.toLowerCase().replace(/\s+/g, '')}`;
 
-      // Aplicar plantilla base personalizada si el Owner la cargó
-      ['home-custom-card-bg', 'cfg-custom-card-bg'].forEach(imgId => {
-        const imgEl = document.getElementById(imgId);
-        if (state.customCardBgImg) {
-          imgEl.src = state.customCardBgImg;
-          imgEl.classList.remove('hidden');
-        } else {
-          imgEl.classList.add('hidden');
-        }
-      });
-
-      // Carnet mediano en Inicio
-      document.getElementById('home-card-linear').innerHTML = state.customCardBgImg ? '' : linearSVG;
-      document.getElementById('home-card-qr').innerHTML = qrSVG;
-      document.getElementById('home-card-center-emblem').innerHTML = state.customCardBgImg ? '' : `<div class="w-48 h-40">${centerEmblemSVG}</div>`;
+      // Carnet en Inicio
+      document.getElementById('home-card-front-name').textContent = user.name;
+      document.getElementById('home-card-front-code').textContent = user.code;
       document.getElementById('home-card-role').textContent = user.role;
       document.getElementById('home-card-avatar').src = avatarSrc;
       document.getElementById('home-card-fullname').textContent = user.name;
@@ -1632,17 +1769,16 @@
       document.getElementById('home-card-role-back').textContent = user.role;
       document.getElementById('home-card-issued').textContent = user.issuedAt || '2026';
 
-      // Carnet ampliado en Configuración
-      document.getElementById('cfg-card-linear').innerHTML = state.customCardBgImg ? '' : linearSVG;
-      document.getElementById('cfg-card-qr').innerHTML = qrSVG;
-      document.getElementById('cfg-card-center-emblem').innerHTML = state.customCardBgImg ? '' : `<div class="w-60 h-52">${centerEmblemSVG}</div>`;
-      document.getElementById('cfg-card-role').textContent = user.role;
-      document.getElementById('cfg-card-avatar').src = avatarSrc;
-      document.getElementById('cfg-card-fullname').textContent = user.name;
-      document.getElementById('cfg-card-nick').textContent = nickHandle;
-      document.getElementById('cfg-card-code-back').textContent = user.code;
-      document.getElementById('cfg-card-role-back').textContent = user.role;
-      document.getElementById('cfg-card-issued').textContent = user.issuedAt || '2026';
+      // Carnet en Detalle (Sección Mi Carnet)
+      document.getElementById('detail-card-front-name').textContent = user.name;
+      document.getElementById('detail-card-front-code').textContent = user.code;
+      document.getElementById('detail-card-role').textContent = user.role;
+      document.getElementById('detail-card-avatar').src = avatarSrc;
+      document.getElementById('detail-card-fullname').textContent = user.name;
+      document.getElementById('detail-card-nick').textContent = nickHandle;
+      document.getElementById('detail-card-code-back').textContent = user.code;
+      document.getElementById('detail-card-role-back').textContent = user.role;
+      document.getElementById('detail-card-issued').textContent = user.issuedAt || '2026';
     }
 
     function renderMemberDashboard() {
@@ -1661,7 +1797,7 @@
       document.getElementById('stat-platforms-total').textContent = state.platforms.length;
       const readyCount = state.platforms.filter(p => p.status === 'LISTA').length;
       document.getElementById('stat-platforms-sub').textContent = state.platforms.length === 0
-        ? 'Sin plataformas publicadas'
+        ? '0 plataformas creadas'
         : `${readyCount} listas · ${state.platforms.length} totales`;
 
       document.getElementById('stat-announcements-total').textContent = state.announcements.length;
@@ -1698,7 +1834,7 @@
         grid.innerHTML = `
           <div class="col-span-full p-10 text-center rounded-3xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder bg-oryx-card/50 dark:bg-oryx-obsidianCard/50">
             <p class="font-semibold text-sm">Aún no hay plataformas publicadas por el Owner</p>
-            <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">Cuando el Owner agregue una plataforma oficial, aparecerá aquí con su estado y versión.</p>
+            <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">Cuando el Owner publique una plataforma oficial, aparecerá aquí con su estado en vivo y versión.</p>
           </div>
         `;
         return;
@@ -1736,7 +1872,7 @@
         feed.innerHTML = `
           <div class="p-10 text-center rounded-3xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder bg-oryx-card/50 dark:bg-oryx-obsidianCard/50">
             <p class="font-semibold text-sm">Aún no hay anuncios publicados</p>
-            <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">Aquí verás los anuncios de nuevas actualizaciones publicados por el Owner.</p>
+            <p class="text-xs text-oryx-muted dark:text-slate-400 mt-1">Aquí verás los anuncios oficiales de OryonX publicados por el Owner.</p>
           </div>
         `;
         latestBox.innerHTML = `<p class="text-xs text-oryx-muted dark:text-slate-400">Sin comunicados publicados todavía.</p>`;
@@ -1746,7 +1882,7 @@
       const first = state.announcements[0];
       latestBox.innerHTML = `
         <div class="space-y-1.5">
-          <span class="inline-block px-2 py-0.5 rounded bg-oryx-copper/15 text-oryx-copperDark dark:text-oryx-copper font-mono text-[10px] font-bold">${esc(first.tag)}</span>
+          ${first.tag ? `<span class="inline-block px-2 py-0.5 rounded bg-oryx-copper/15 text-oryx-copperDark dark:text-oryx-copper font-mono text-[10px] font-bold">${esc(first.tag)}</span>` : ''}
           <div class="font-bold text-sm">${esc(first.title)}</div>
           <p class="text-xs text-oryx-muted dark:text-slate-400 line-clamp-2">${esc(first.content)}</p>
         </div>
@@ -1756,7 +1892,7 @@
         <article class="bg-oryx-card dark:bg-oryx-obsidianCard border border-oryx-border dark:border-oryx-obsidianBorder rounded-3xl p-6 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-              <span class="px-2.5 py-1 rounded-lg bg-oryx-copper/15 text-oryx-copperDark dark:text-oryx-copper font-mono text-xs font-bold">${esc(ann.tag)}</span>
+              ${ann.tag ? `<span class="px-2.5 py-1 rounded-lg bg-oryx-copper/15 text-oryx-copperDark dark:text-oryx-copper font-mono text-xs font-bold">${esc(ann.tag)}</span>` : ''}
               <span class="text-xs text-oryx-muted">${esc(ann.date)}</span>
             </div>
             <span class="font-serif text-[11px] tracking-widest text-oryx-muted">OWNER</span>
@@ -1772,7 +1908,7 @@
             <div class="space-y-2">
               ${ann.comments.map(c => `
                 <div class="flex items-start gap-2.5 p-3 rounded-2xl bg-oryx-cream/60 dark:bg-oryx-obsidian">
-                  <img src="${c.avatar || PRESET_AVATARS[0]}" class="w-7 h-7 rounded-xl object-cover shrink-0 mt-0.5" />
+                  <img src="${c.avatar || PRESET_AVATARS[0]}" class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5" />
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between">
                       <span class="text-xs font-bold text-oryx-copperDark dark:text-oryx-copper">${esc(c.author)}</span>
@@ -1943,19 +2079,19 @@
       else dot.classList.add('hidden');
 
       if (relevant.length === 0) {
-        list.innerHTML = `<div class="p-8 text-center rounded-3xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder text-xs text-oryx-muted">No tienes notificaciones nuevas.</div>`;
+        list.innerHTML = `<div class="p-6 text-center rounded-2xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder text-xs text-oryx-muted">No tienes avisos nuevos.</div>`;
         return;
       }
 
       list.innerHTML = relevant.map(n => {
         const read = n.readBy.includes(user.code);
         return `
-          <div class="p-4 rounded-2xl border ${read ? 'bg-oryx-card/60 dark:bg-oryx-obsidianCard/60 border-oryx-border dark:border-oryx-obsidianBorder opacity-75' : 'bg-oryx-card dark:bg-oryx-obsidianCard border-oryx-copper/60'} flex items-center justify-between gap-3">
+          <div class="p-3.5 rounded-2xl border ${read ? 'bg-oryx-cream/50 dark:bg-oryx-obsidian/50 border-oryx-border dark:border-oryx-obsidianBorder opacity-75' : 'bg-oryx-cream dark:bg-oryx-obsidian border-oryx-copper/60'} flex items-center justify-between gap-2">
             <div>
-              <p class="text-xs sm:text-sm font-medium">${esc(n.message)}</p>
+              <p class="text-xs font-medium">${esc(n.message)}</p>
               <span class="font-mono text-[10px] text-oryx-muted">${esc(n.time)}</span>
             </div>
-            ${!read ? `<span class="px-2 py-0.5 rounded-full bg-oryx-copper/20 text-oryx-copperDark dark:text-oryx-copper font-mono text-[10px] font-bold">NUEVA</span>` : ''}
+            ${!read ? `<span class="px-2 py-0.5 rounded-full bg-oryx-copper/20 text-oryx-copperDark dark:text-oryx-copper font-mono text-[9px] font-bold">NUEVO</span>` : ''}
           </div>
         `;
       }).join('');
@@ -2031,7 +2167,6 @@
     // 7. CONSOLA PRIVADA DEL OWNER (SHA-256 + EXCLUSIVIDAD + CIERRE INMEDIATO)
     // =========================================================================
     document.getElementById('btn-owner-trigger').addEventListener('click', () => {
-      // Si el Owner está conectado actualmente en otra pestaña/sesión, bloquear inmediatamente
       if (!isOwnerOnline && isOwnerActiveElsewhere()) {
         showToast('El Owner está en línea actualmente', 'error');
         return;
@@ -2051,11 +2186,11 @@
 
       const storedHash = localStorage.getItem(OWNER_HASH_STORAGE);
       if (!storedHash) {
-        document.getElementById('owner-auth-subtitle').textContent = 'Configuración inicial de contraseña';
+        document.getElementById('owner-auth-subtitle').textContent = 'Configuración inicial de clave maestra';
         document.getElementById('form-owner-verify').classList.add('hidden');
         document.getElementById('form-owner-init-setup').classList.remove('hidden');
       } else {
-        document.getElementById('owner-auth-subtitle').textContent = 'Autenticación criptográfica SHA-256';
+        document.getElementById('owner-auth-subtitle').textContent = 'Verificación criptográfica SHA-256';
         document.getElementById('form-owner-verify').classList.remove('hidden');
         document.getElementById('form-owner-init-setup').classList.add('hidden');
       }
@@ -2071,7 +2206,7 @@
       const s1 = document.getElementById('input-owner-setup-1').value;
       const s2 = document.getElementById('input-owner-setup-2').value;
       if (s1 !== s2) {
-        showToast('Las contraseñas no coinciden.', 'error');
+        showToast('Las claves maestras no coinciden.', 'error');
         return;
       }
       const hash = await sha256Hex(s1);
@@ -2084,7 +2219,7 @@
       document.getElementById('owner-console-box').classList.remove('hidden');
       refreshGeneratedOrxCode();
       renderOwnerConsole();
-      showToast('Contraseña configurada y sesión Owner iniciada.', 'success');
+      showToast('Clave maestra configurada y sesión Owner iniciada.', 'success');
     });
 
     document.getElementById('form-owner-verify').addEventListener('submit', async (e) => {
@@ -2100,7 +2235,7 @@
       document.getElementById('input-owner-secret').value = '';
 
       if (!storedHash || enteredHash !== storedHash) {
-        showToast('Contraseña incorrecta.', 'error');
+        showToast('Clave maestra incorrecta.', 'error');
         return;
       }
 
@@ -2112,7 +2247,6 @@
       showToast('Sesión exclusiva del Owner activa.', 'success');
     });
 
-    // Destrucción inmediata de sesión al cerrar ventana/panel/pestaña
     function closeOwnerSessionAndModal() {
       const wasOnline = isOwnerOnline;
       setOwnerOnlineState(false);
@@ -2137,16 +2271,15 @@
 
     window.addEventListener('storage', (e) => {
       if (e.key === OWNER_ONLINE_STORAGE) updateOwnerIndicatorBadge();
+      if (e.key === ASSETS_STORAGE_KEY) applyAllOfficialAssets();
       if (e.key === STORAGE_KEY) {
         state = loadState();
         updateOwnerIndicatorBadge();
-        renderBrandMarks();
         if (getActiveMember()) renderMemberDashboard();
         if (isOwnerOnline) renderOwnerConsole();
       }
     });
 
-    // Pestañas del Owner
     document.querySelectorAll('.otab-btn').forEach(btn => {
       btn.addEventListener('click', () => switchOwnerTab(btn.dataset.otab));
     });
@@ -2167,28 +2300,9 @@
 
     function renderOwnerConsole() {
       updateOwnerIndicatorBadge();
+      applyAllOfficialAssets();
       const pending = state.requests.filter(r => !r.resolved).length;
       document.getElementById('owner-notif-counter').textContent = pending;
-
-      // Carnet privado del Owner
-      const ownerBg = document.getElementById('owner-custom-card-bg');
-      if (state.customCardBgImg) {
-        ownerBg.src = state.customCardBgImg;
-        ownerBg.classList.remove('hidden');
-      } else {
-        ownerBg.classList.add('hidden');
-      }
-      document.getElementById('owner-card-linear').innerHTML = state.customCardBgImg ? '' : getOryonxLinearMarkup(false, '#131B36');
-      document.getElementById('owner-card-qr').innerHTML = generateQRCodeSVG(OFFICIAL_QR_MESSAGE);
-      document.getElementById('owner-card-center-emblem').innerHTML = state.customCardBgImg ? '' : `<div class="w-64 h-56">${getOryonxCardCenterEmblemSVG()}</div>`;
-
-      // Estado de gráficos personalizados
-      document.getElementById('custom-linear-status').textContent = state.customLinearImg
-        ? 'Imagen personalizada activa desde dispositivo'
-        : 'Usando monograma vectorial de precisión';
-      document.getElementById('custom-card-status').textContent = state.customCardBgImg
-        ? 'Plantilla de carnet personalizada activa'
-        : 'Usando diseño vectorial oficial marfil/cobre';
 
       renderOwnerUsersTable();
       renderOwnerRequestsList();
@@ -2197,7 +2311,7 @@
       renderOwnerIdeasList();
     }
 
-    // 7.1 Usuarios
+    // 7.1 Usuarios y Carnets
     function generateOrxCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -2265,12 +2379,12 @@
           <td class="py-3 px-3 font-serif font-semibold text-[11px]">${esc(u.role)}</td>
           <td class="py-3 px-3">
             ${(!u.passwordHash || u.canCreatePassword)
-              ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px]">Pendiente clave</span>`
-              : `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-mono text-[10px]">Activo</span>`}
+              ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono text-[10px]">Sin definir</span>`
+              : `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-mono text-[10px]">Configurada</span>`}
           </td>
           <td class="py-3 px-3 text-right space-x-1.5">
             <button onclick="approvePasswordReset('${u.code}')" class="px-2.5 py-1 rounded-lg bg-oryx-copper/15 hover:bg-oryx-copper/25 text-oryx-copperDark dark:text-oryx-copper text-[11px] font-semibold cursor-pointer">
-              Habilitar clave
+              Habilitar nueva clave
             </button>
             <button onclick="deleteMember('${u.code}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 text-[11px] font-semibold cursor-pointer">
               Eliminar
@@ -2288,11 +2402,11 @@
       showToast(`Usuario ${code} eliminado.`);
     }
 
-    // 7.2 Solicitudes de Contraseña
+    // 7.2 Notificaciones y Solicitudes
     function renderOwnerRequestsList() {
       const list = document.getElementById('owner-requests-list');
       if (state.requests.length === 0) {
-        list.innerHTML = `<div class="p-8 text-center rounded-2xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder text-xs text-oryx-muted">No hay solicitudes pendientes.</div>`;
+        list.innerHTML = `<div class="p-8 text-center rounded-2xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder text-xs text-oryx-muted">No hay notificaciones pendientes.</div>`;
         return;
       }
       list.innerHTML = state.requests.map(r => `
@@ -2307,7 +2421,7 @@
           ${!r.resolved ? `
             <button onclick="approvePasswordReset('${r.userCode}', '${r.id}')"
               class="px-4 py-2 rounded-xl bg-oryx-navy dark:bg-oryx-copper text-white dark:text-oryx-navy text-xs font-semibold shrink-0 cursor-pointer">
-              Habilitar cambio de contraseña
+              Habilitar nueva contraseña
             </button>
           ` : `<span class="text-xs text-emerald-600 font-semibold">✓ Habilitado</span>`}
         </div>
@@ -2324,7 +2438,7 @@
       state.requests.forEach(r => {
         if (r.userCode === userCode || r.id === reqId) r.resolved = true;
       });
-      sendMemberNotification(userCode, 'El Owner ha habilitado el cambio de contraseña para tu cuenta. Ya puedes definir una nueva clave al iniciar sesión.');
+      sendMemberNotification(userCode, 'El Owner ha habilitado el cambio de contraseña para tu cuenta. Ya puedes crear una nueva clave al iniciar sesión.');
       saveState();
       renderOwnerConsole();
       showToast(`Cambio de contraseña habilitado para ${userCode}.`, 'success');
@@ -2337,7 +2451,7 @@
       updateOwnerIndicatorBadge();
     }
 
-    // 7.3 Plataformas (0 por defecto)
+    // 7.3 Plataformas (0 precargadas)
     document.getElementById('form-owner-create-platform').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('owner-plat-name').value.trim();
@@ -2366,7 +2480,7 @@
     function renderOwnerPlatformsGrid() {
       const grid = document.getElementById('owner-platforms-grid');
       if (state.platforms.length === 0) {
-        grid.innerHTML = `<div class="col-span-full p-8 text-center rounded-2xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder text-xs text-oryx-muted">0 plataformas creadas. Agrega la primera desde el formulario superior.</div>`;
+        grid.innerHTML = `<div class="col-span-full p-8 text-center rounded-2xl border border-dashed border-oryx-border dark:border-oryx-obsidianBorder text-xs text-oryx-muted">0 plataformas creadas. Crea la primera desde el formulario superior.</div>`;
         return;
       }
       grid.innerHTML = state.platforms.map(p => `
@@ -2426,7 +2540,7 @@
         comments: []
       });
 
-      sendMemberNotification('ALL', `Nuevo anuncio del Owner (${tag}): ${title}`);
+      sendMemberNotification('ALL', `Nuevo anuncio oficial del Owner${tag ? ' (' + tag + ')' : ''}: ${title}`);
       saveState();
       document.getElementById('owner-ann-title').value = '';
       document.getElementById('owner-ann-tag').value = '';
@@ -2445,7 +2559,7 @@
       list.innerHTML = state.announcements.map(a => `
         <div class="p-4 rounded-2xl bg-oryx-cream/60 dark:bg-oryx-obsidian border border-oryx-border dark:border-oryx-obsidianBorder space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="font-mono text-xs text-oryx-copperDark dark:text-oryx-copper font-bold">${esc(a.tag)} · ${a.comments.length} comentarios</span>
+            <span class="font-mono text-xs text-oryx-copperDark dark:text-oryx-copper font-bold">${a.tag ? esc(a.tag) + ' · ' : ''}${a.comments.length} comentarios</span>
             <button onclick="deleteOwnerAnnouncement('${a.id}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Eliminar anuncio</button>
           </div>
           <div class="font-bold text-sm">${esc(a.title)}</div>
@@ -2482,7 +2596,7 @@
       showToast('Comentario eliminado.');
     }
 
-    // 7.5 Revisión de Ideas (Filtrar, Revisar, Destacar)
+    // 7.5 Ideas de Miembros
     function renderOwnerIdeasList() {
       const filterSelect = document.getElementById('owner-filter-ideas-plat');
       const current = filterSelect.value || 'ALL';
@@ -2542,46 +2656,7 @@
       showToast('Idea eliminada.');
     }
 
-    // 7.6 Personalizar Gráficos Oficiales (.jfif / .png) y Seguridad SHA-256
-    document.getElementById('upload-custom-linear').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        state.customLinearImg = ev.target.result;
-        saveState();
-        renderBrandMarks();
-        renderOwnerConsole();
-        if (getActiveMember()) renderMemberDashboard();
-        showToast('Logo lineal oficial cargado y guardado.', 'success');
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById('upload-custom-card').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        state.customCardBgImg = ev.target.result;
-        saveState();
-        renderOwnerConsole();
-        if (getActiveMember()) renderMemberDashboard();
-        showToast('Base del carnet oficial cargada y guardada.', 'success');
-      };
-      reader.readAsDataURL(file);
-    });
-
-    function resetCustomGraphic(target) {
-      if (target === 'linear') state.customLinearImg = null;
-      if (target === 'card') state.customCardBgImg = null;
-      saveState();
-      renderBrandMarks();
-      renderOwnerConsole();
-      if (getActiveMember()) renderMemberDashboard();
-      showToast('Gráfico vectorial oficial restaurado.');
-    }
-
+    // 7.6 Cambiar clave maestra SHA-256
     document.getElementById('form-owner-change-secret').addEventListener('submit', async (e) => {
       e.preventDefault();
       const oldSec = document.getElementById('owner-old-secret').value;
@@ -2592,11 +2667,11 @@
       const oldHash = await sha256Hex(oldSec);
 
       if (oldHash !== storedHash) {
-        showToast('La contraseña actual es incorrecta.', 'error');
+        showToast('La clave maestra actual es incorrecta.', 'error');
         return;
       }
       if (new1 !== new2) {
-        showToast('Las nuevas contraseñas no coinciden.', 'error');
+        showToast('Las nuevas claves maestras no coinciden.', 'error');
         return;
       }
 
@@ -2605,14 +2680,15 @@
       document.getElementById('owner-old-secret').value = '';
       document.getElementById('owner-new-secret-1').value = '';
       document.getElementById('owner-new-secret-2').value = '';
-      showToast('Contraseña del Owner actualizada correctamente.', 'success');
+      showToast('Clave maestra del Owner actualizada correctamente.', 'success');
     });
 
     // =========================================================================
-    // 8. ARRANQUE DE LA APLICACIÓN
+    // 8. INICIALIZACIÓN DE LA APLICACIÓN
     // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       applyTheme(state.theme || 'light');
+      await applyAllOfficialAssets();
       updateOwnerIndicatorBadge();
 
       if (state.activeMemberCode && getActiveMember()) {
