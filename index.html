@@ -665,9 +665,6 @@
             display: block;
         }
 
-        .card-front.is-owner .card-front-role-box {
-            display: none;
-        }
 
         .card-back {
             background: linear-gradient(145deg, #0e1a36 0%, #16264d 62%, #0b142b 100%);
@@ -1348,12 +1345,89 @@
                                     <tr>
                                         <th>Titular</th>
                                         <th>Código</th>
-                                        <th>Puesto</th>
-                                        <th>Acción</th>
+                                        <th>Cargo / Puesto</th>
+                                        <th>Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody id="owner-users-tbody"></tbody>
                             </table>
+
+                            <!-- Editor rápido de Usuario y Ascenso de Cargo -->
+                            <div id="owner-edit-user-box" class="hidden" style="margin-top:1.15rem; padding-top:1rem; border-top:1px solid var(--border-soft);">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem;">
+                                    <h4 style="font-size:0.95rem;">Editar Titular y Cargo (<span id="oeu-code-label" class="mono-code">---</span>)</h4>
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="closeOwnerEditUser()">Cancelar</button>
+                                </div>
+                                <form id="owner-edit-user-form" class="form-stack">
+                                    <input type="hidden" id="oeu-id">
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+                                        <div>
+                                            <label class="field-label">Nombre Completo</label>
+                                            <input type="text" id="oeu-name" class="input-ctrl" required>
+                                        </div>
+                                        <div>
+                                            <label class="field-label">Sobrenombre</label>
+                                            <input type="text" id="oeu-nick" class="input-ctrl" placeholder="Opcional">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="field-label">Cargo / Puesto (ascenso o cambio)</label>
+                                        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.45rem;">
+                                            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('oeu-role').value='MEMBER'">MEMBER</button>
+                                            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('oeu-role').value='ADMIN'">ADMIN</button>
+                                            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('oeu-role').value='MODERATOR'">MODERATOR</button>
+                                            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('oeu-role').value='DIRECTOR'">DIRECTOR</button>
+                                            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('oeu-role').value='OWNER'">OWNER</button>
+                                        </div>
+                                        <input type="text" id="oeu-role" class="input-ctrl mono-code" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-copper w-full">Guardar Cambios y Actualizar Carnet</button>
+                                </form>
+                            </div>
+
+                            <!-- Visor Oficial del Carnet del Owner y Miembros -->
+                            <div id="owner-card-preview-box" class="hidden" style="margin-top:1.15rem; padding-top:1rem; border-top:1px solid var(--border-soft);">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                                    <span class="widget-title" style="margin:0;">Vista Oficial del Carnet</span>
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('owner-card-preview-box').classList.add('hidden')">Ocultar</button>
+                                </div>
+                                <div class="card-3d-scene" style="max-width:410px; margin:0.4rem auto;">
+                                    <div class="card-3d-inner" id="owner-preview-card-inner">
+                                        <div class="card-face card-front">
+                                            <div class="card-qr-eraser"></div>
+                                            <div class="card-front-holder">
+                                                <span class="card-front-name" id="opc-name">---</span>
+                                                <span class="card-front-nick" id="opc-nick"></span>
+                                                <span class="card-front-code" id="opc-code">ORX-0000-XXXX</span>
+                                            </div>
+                                            <div class="card-front-role-box">
+                                                <span class="card-front-role-text" id="opc-role">MEMBER</span>
+                                            </div>
+                                        </div>
+                                        <div class="card-face card-back">
+                                            <div class="card-back-top">
+                                                <span class="card-back-brand">ORYONX ID</span>
+                                                <span class="card-back-status">ACTIVA</span>
+                                            </div>
+                                            <div class="card-back-mid">
+                                                <img id="opc-back-avatar" class="card-back-avatar" src="assets/logo-3d.png" alt="Titular">
+                                                <div class="card-back-meta">
+                                                    <strong id="opc-back-name">---</strong>
+                                                    <span id="opc-back-role">Puesto: MEMBER</span>
+                                                    <span id="opc-back-code" class="mono-code" style="font-size:0.72rem;">ORX-0000-XXXX</span>
+                                                </div>
+                                            </div>
+                                            <div class="card-back-foot">
+                                                <span id="opc-back-issued">Emitida: --/--/----</span>
+                                                <span>Uso exclusivo del titular</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-actions-bar" style="justify-content:center;">
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="toggleCardFlip('owner-preview-card-inner')">Voltear carnet</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1798,10 +1872,7 @@
                     toast("Código ORX no encontrado. Conecta tu Worker en ⚙ API si fue creado en otro dispositivo.");
                     return;
                 }
-                if (user.role === "OWNER") {
-                    toast("Credencial reservada para el acceso privado del Owner.");
-                    return;
-                }
+
                 state.pendingMember = user;
                 showPasswordStep(user, !user.password_hash || user.reset_requested === 1);
             }
@@ -1921,8 +1992,7 @@
         }
 
         function renderMemberCard(user) {
-            const isOwnerCard = (user.role || "").toUpperCase() === "OWNER";
-            document.getElementById("member-card-wrapper").classList.toggle("hidden", isOwnerCard);
+            document.getElementById("member-card-wrapper").classList.remove("hidden");
 
             const displayNick = user.nickname ? `“${user.nickname}”` : "";
             const issued = formatDate(user.created_at);
@@ -2210,6 +2280,7 @@
                 ideas = db.ideas;
             }
 
+            state.ownerUsers = users;
             const tbody = document.getElementById("owner-users-tbody");
             tbody.innerHTML = "";
             users.forEach(u => {
@@ -2217,13 +2288,22 @@
                     <tr>
                         <td><strong>${escapeHTML(u.name)}</strong><br><small style="color:var(--text-muted);">${escapeHTML(u.nickname || "")}</small></td>
                         <td><code class="mono-code">${escapeHTML(u.id)}</code></td>
-                        <td>${escapeHTML(u.role)}</td>
+                        <td><span class="status-pill status-TRABAJANDO">${escapeHTML(u.role)}</span></td>
                         <td>
-                            ${u.id !== "ORX-OWNER-001" ? `<button class="btn btn-danger" onclick="ownerDeleteUser('${escapeHTML(u.id)}')">Eliminar</button>` : "<small>Owner</small>"}
+                            <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="ownerPreviewCard('${escapeHTML(u.id)}')">Carnet</button>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="ownerOpenEditUser('${escapeHTML(u.id)}')">Editar</button>
+                                ${u.id !== "ORX-OWNER-001" ? `<button type="button" class="btn btn-danger" onclick="ownerDeleteUser('${escapeHTML(u.id)}')">Eliminar</button>` : ""}
+                            </div>
                         </td>
                     </tr>
                 `;
             });
+
+            const ownerUser = users.find(x => x.id === "ORX-OWNER-001" || (x.role || "").toUpperCase() === "OWNER");
+            if (ownerUser) {
+                ownerPreviewCard(ownerUser.id);
+            }
 
             const pendingCount = notifs.filter(n => !n.resolved).length;
             document.getElementById("notif-badge").textContent = pendingCount ? `(${pendingCount})` : "";
@@ -2330,6 +2410,85 @@
             document.getElementById("ou-code").value = generateRandomORX();
             await loadOwnerData();
             toast(`Carnet creado: ${name} (${id})`);
+        });
+
+        window.ownerPreviewCard = function(id) {
+            const u = (state.ownerUsers || []).find(x => x.id === id);
+            if (!u) return;
+            const box = document.getElementById("owner-card-preview-box");
+            box.classList.remove("hidden");
+            document.getElementById("owner-preview-card-inner").classList.remove("is-flipped");
+
+            const displayNick = u.nickname ? `“${u.nickname}”` : "";
+            const issued = formatDate(u.created_at);
+            const avatarSrc = u.avatar || "assets/logo-3d.png";
+
+            document.getElementById("opc-name").textContent = u.name;
+            document.getElementById("opc-nick").textContent = displayNick;
+            document.getElementById("opc-code").textContent = u.id;
+            document.getElementById("opc-role").textContent = u.role;
+            document.getElementById("opc-back-name").textContent = u.name;
+            document.getElementById("opc-back-role").textContent = `Puesto: ${u.role}`;
+            document.getElementById("opc-back-code").textContent = u.id;
+            document.getElementById("opc-back-issued").textContent = `Emitida: ${issued}`;
+            document.getElementById("opc-back-avatar").src = avatarSrc;
+        };
+
+        window.ownerOpenEditUser = function(id) {
+            const u = (state.ownerUsers || []).find(x => x.id === id);
+            if (!u) return;
+            document.getElementById("oeu-id").value = u.id;
+            document.getElementById("oeu-code-label").textContent = u.id;
+            document.getElementById("oeu-name").value = u.name || "";
+            document.getElementById("oeu-nick").value = u.nickname || "";
+            document.getElementById("oeu-role").value = (u.role || "MEMBER").toUpperCase();
+            document.getElementById("owner-edit-user-box").classList.remove("hidden");
+            ownerPreviewCard(id);
+        };
+
+        window.closeOwnerEditUser = function() {
+            document.getElementById("owner-edit-user-box").classList.add("hidden");
+        };
+
+        document.getElementById("owner-edit-user-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("oeu-id").value.trim();
+            const name = document.getElementById("oeu-name").value.trim();
+            const nickname = document.getElementById("oeu-nick").value.trim();
+            const role = document.getElementById("oeu-role").value.trim().toUpperCase();
+            if (!id || !name || !role) return;
+
+            if (state.cloudAvailable) {
+                const res = await apiCall(`/api/users/${encodeURIComponent(id)}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ name, nickname, role })
+                });
+                if (!res.ok) {
+                    toast(res.data.error || "Error al actualizar en D1. Verifica que tu Worker tenga la ruta PATCH /api/users/:id.");
+                    return;
+                }
+            } else {
+                const db = getLocalDB();
+                const idx = db.users.findIndex(u => u.id === id);
+                if (idx !== -1) {
+                    db.users[idx].name = name;
+                    db.users[idx].nickname = nickname;
+                    db.users[idx].role = role;
+                    saveLocalDB(db);
+                }
+            }
+
+            if (state.currentMember && state.currentMember.id === id) {
+                state.currentMember.name = name;
+                state.currentMember.nickname = nickname;
+                state.currentMember.role = role;
+                renderMemberCard(state.currentMember);
+            }
+
+            closeOwnerEditUser();
+            await loadOwnerData();
+            ownerPreviewCard(id);
+            toast(`Datos y cargo (${role}) actualizados.`);
         });
 
         window.ownerDeleteUser = async function(id) {
