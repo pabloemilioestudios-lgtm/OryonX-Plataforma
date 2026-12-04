@@ -141,7 +141,7 @@
 
         .login-box {
             width: 100%;
-            max-width: 420px;
+            max-width: 430px;
             background: var(--bg-card);
             border: 1px solid var(--border-soft);
             border-radius: 24px;
@@ -174,7 +174,16 @@
         .login-sub {
             color: var(--text-muted);
             font-size: 0.88rem;
-            margin: 0.35rem 0 1.6rem;
+            margin: 0.35rem 0 1.1rem;
+        }
+
+        .sync-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
         }
 
         .sync-pill {
@@ -183,16 +192,40 @@
             gap: 0.4rem;
             font-size: 0.74rem;
             font-weight: 600;
-            padding: 0.28rem 0.75rem;
+            padding: 0.3rem 0.78rem;
             border-radius: 999px;
-            background: rgba(198, 146, 124, 0.14);
-            color: var(--copper-dark);
-            margin-bottom: 1.2rem;
+            background: rgba(180, 83, 9, 0.13);
+            color: var(--warning);
         }
 
         .sync-pill.cloud-ok {
             background: rgba(21, 128, 61, 0.12);
             color: var(--success);
+        }
+
+        .sync-config-btn {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-soft);
+            color: var(--text-main);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.28rem 0.65rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sync-config-btn:hover {
+            border-color: var(--copper);
+        }
+
+        .worker-config-drawer {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 0.9rem;
+            margin-bottom: 1.1rem;
+            text-align: left;
         }
 
         .form-stack {
@@ -521,7 +554,6 @@
             transform: rotateY(180deg);
         }
 
-        /* Cara delantera y trasera completamente opacas y aisladas para evitar letras traspasadas */
         .card-face {
             position: absolute;
             inset: 0;
@@ -535,7 +567,6 @@
             transition: opacity 0.25s ease, visibility 0.25s ease;
         }
 
-        /* Ocultamiento explícito de la cara inactiva para que ningún navegador trasluzca textos */
         .card-3d-inner:not(.is-flipped) .card-back {
             opacity: 0;
             visibility: hidden;
@@ -558,7 +589,6 @@
             z-index: 2;
         }
 
-        /* Parche marfil satinado limpio que elimina por completo el QR de la esquina superior derecha */
         .card-qr-eraser {
             position: absolute;
             top: 7%;
@@ -633,7 +663,6 @@
             display: none;
         }
 
-        /* Cara trasera 100% sólida y limpia (sin letras del frente traspasando) */
         .card-back {
             background: linear-gradient(145deg, #0e1a36 0%, #16264d 62%, #0b142b 100%);
             color: #f6f2ec;
@@ -945,7 +974,23 @@
             </div>
             <h1 class="login-brand">ORYON<span>X</span></h1>
             <p class="login-sub">Portal Oficial de Miembros y Plataformas</p>
-            <div id="sync-status-pill" class="sync-pill">Sincronizando nube...</div>
+
+            <div class="sync-row">
+                <div id="sync-status-pill" class="sync-pill">Conectando a Cloudflare...</div>
+                <button type="button" id="btn-toggle-worker-drawer" class="sync-config-btn" title="Configurar URL del Worker">⚙ API</button>
+            </div>
+
+            <!-- Panel rápido para enlazar o cambiar la URL del Worker desde el navegador -->
+            <div id="worker-config-drawer" class="worker-config-drawer hidden">
+                <label class="field-label" for="worker-url-input">URL de tu Cloudflare Worker</label>
+                <div style="display:flex; gap:0.45rem;">
+                    <input type="url" id="worker-url-input" class="input-ctrl" style="padding:0.55rem 0.75rem; font-size:0.8rem;" placeholder="https://oryonx-api.tu-cuenta.workers.dev">
+                    <button type="button" id="btn-save-worker-url" class="btn btn-primary btn-sm">Conectar</button>
+                </div>
+                <small style="display:block; margin-top:0.35rem; font-size:0.72rem; color:var(--text-muted);">
+                    Guarda la URL de tu Worker para sincronizar carnets y contraseñas entre dispositivos.
+                </small>
+            </div>
 
             <!-- Paso 1: Ingresar Código ORX -->
             <form id="step-code-form" class="form-stack">
@@ -1217,7 +1262,7 @@
                     </span>
                     <div>
                         <h2 style="font-family:'Cinzel',serif; font-size:1.25rem;">CONSOLA PRIVADA OWNER</h2>
-                        <span style="font-size:0.78rem; color:var(--text-muted);">Sincronización global en Cloudflare D1</span>
+                        <span id="owner-cloud-label" style="font-size:0.78rem; color:var(--text-muted);">Sincronización global en Cloudflare D1</span>
                     </div>
                 </div>
                 <button id="btn-close-owner-modal" class="btn btn-danger">Cerrar Sesión Owner ✕</button>
@@ -1370,8 +1415,13 @@
     <div id="toast-stack" class="toast-stack"></div>
 
     <script>
-        // Configura aquí la URL de tu Cloudflare Worker desplegado
-        const API_BASE_URL = "https://oryonx-api.tu-subdominio.workers.dev";
+        // URL por defecto de tu Worker (también puedes actualizarla desde el botón "⚙ API" en pantalla)
+        const DEFAULT_API_BASE_URL = "https://oryonx-api.pabloemilioestudios-lgtm.workers.dev";
+
+        function getApiBaseUrl() {
+            const saved = (localStorage.getItem("oryonx_worker_url") || "").trim().replace(/\/+$/, "");
+            return saved || DEFAULT_API_BASE_URL;
+        }
 
         const state = {
             cloudAvailable: false,
@@ -1394,6 +1444,7 @@
         }
 
         async function apiCall(endpoint, options = {}) {
+            const baseUrl = getApiBaseUrl();
             const headers = {
                 "Content-Type": "application/json",
                 ...(options.headers || {})
@@ -1401,7 +1452,7 @@
             if (state.ownerHash) {
                 headers["X-Owner-Hash"] = state.ownerHash;
             }
-            const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const res = await fetch(`${baseUrl}${endpoint}`, {
                 ...options,
                 headers
             });
@@ -1423,6 +1474,30 @@
             const d = new Date(iso);
             return isNaN(d.getTime()) ? iso : d.toLocaleDateString("es-ES");
         }
+
+        // ================= CONFIGURADOR RÁPIDO DE WORKER URL =================
+        document.getElementById("worker-url-input").value = getApiBaseUrl();
+
+        document.getElementById("btn-toggle-worker-drawer").addEventListener("click", () => {
+            document.getElementById("worker-config-drawer").classList.toggle("hidden");
+        });
+
+        document.getElementById("btn-save-worker-url").addEventListener("click", async () => {
+            const rawUrl = document.getElementById("worker-url-input").value.trim().replace(/\/+$/, "");
+            if (!rawUrl || !rawUrl.startsWith("http")) {
+                toast("Introduce una URL válida (https://...workers.dev)");
+                return;
+            }
+            localStorage.setItem("oryonx_worker_url", rawUrl);
+            document.getElementById("worker-url-input").value = rawUrl;
+            await initSystemStatus();
+            if (state.cloudAvailable) {
+                document.getElementById("worker-config-drawer").classList.add("hidden");
+                toast("Conectado correctamente a Cloudflare D1.");
+            } else {
+                toast("No se pudo conectar a esa URL. Verifica que el Worker esté desplegado.");
+            }
+        });
 
         // ================= RESPALDO LOCAL SINCRONIZADO =================
         function getLocalDB() {
@@ -1449,6 +1524,10 @@
         // ================= INICIALIZACIÓN Y VERIFICACIÓN DE NUBE =================
         async function initSystemStatus() {
             const pill = document.getElementById("sync-status-pill");
+            const ownerLabel = document.getElementById("owner-cloud-label");
+            pill.textContent = "Conectando a Cloudflare...";
+            pill.classList.remove("cloud-ok");
+
             try {
                 const res = await apiCall("/api/system/status");
                 if (res.ok && res.data.ok) {
@@ -1456,6 +1535,7 @@
                     state.ownerConfigured = res.data.ownerConfigured;
                     pill.textContent = "Conectado a Nube Global (D1)";
                     pill.classList.add("cloud-ok");
+                    ownerLabel.textContent = "Conectado en tiempo real a Cloudflare D1";
                     updateOwnerCornerState(res.data.ownerOnline);
                     return;
                 }
@@ -1464,7 +1544,9 @@
             state.cloudAvailable = false;
             const local = getLocalDB();
             state.ownerConfigured = Boolean(local.ownerHash);
-            pill.textContent = "Modo Local (Configura Worker URL para multidispositivo)";
+            pill.textContent = "Sin conexión al Worker (Pulsa ⚙ API)";
+            ownerLabel.textContent = "Modo local sin conexión al Worker";
+            document.getElementById("worker-config-drawer").classList.remove("hidden");
         }
 
         function updateOwnerCornerState(isOnline) {
@@ -1521,7 +1603,6 @@
             }
         });
 
-        // Configurar clave inicial del Owner
         document.getElementById("owner-setup-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const p1 = document.getElementById("owner-setup-pass1").value;
@@ -1551,7 +1632,6 @@
             await activateOwnerSession(hash);
         });
 
-        // Iniciar sesión como Owner
         document.getElementById("owner-login-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const pass = document.getElementById("owner-login-pass").value;
@@ -1643,7 +1723,7 @@
         window.addEventListener("beforeunload", () => {
             if (state.ownerHash) {
                 localStorage.removeItem("oryonx_owner_tab_lock");
-                navigator.sendBeacon?.(`${API_BASE_URL}/api/owner/logout`, JSON.stringify({ sessionId: state.ownerSessionId }));
+                navigator.sendBeacon?.(`${getApiBaseUrl()}/api/owner/logout`, JSON.stringify({ sessionId: state.ownerSessionId }));
             }
         });
 
@@ -1675,7 +1755,7 @@
                 const db = getLocalDB();
                 const user = db.users.find(u => u.id.toUpperCase() === code);
                 if (!user) {
-                    toast("Código ORX no encontrado.");
+                    toast("Código ORX no encontrado. Conecta tu Worker en ⚙ API si fue creado en otro dispositivo.");
                     return;
                 }
                 if (user.role === "OWNER") {
@@ -1801,7 +1881,6 @@
         }
 
         function renderMemberCard(user) {
-            // El carnet del Owner nunca se muestra a usuarios normales
             const isOwnerCard = (user.role || "").toUpperCase() === "OWNER";
             document.getElementById("member-card-wrapper").classList.toggle("hidden", isOwnerCard);
 
@@ -1812,7 +1891,6 @@
             document.getElementById("dash-greeting").textContent = `Hola, ${user.nickname || user.name}`;
             document.getElementById("dash-subtitle").textContent = `${user.id} · Puesto: ${user.role}`;
 
-            // Mini carnet de la esquina
             document.getElementById("mc-name").textContent = user.name;
             document.getElementById("mc-nick").textContent = displayNick;
             document.getElementById("mc-code").textContent = user.id;
@@ -1823,7 +1901,6 @@
             document.getElementById("mc-back-issued").textContent = `Emitida: ${issued}`;
             document.getElementById("mc-back-avatar").src = avatarSrc;
 
-            // Vista ampliada en Configuración
             document.getElementById("sc-name").textContent = user.name;
             document.getElementById("sc-nick").textContent = displayNick;
             document.getElementById("sc-code").textContent = user.id;
@@ -1864,7 +1941,6 @@
             document.getElementById("stat-platforms").textContent = platforms.length;
             document.getElementById("stat-announcements").textContent = announcements.length;
 
-            // Renderizar plataformas
             const platWrap = document.getElementById("member-platforms-list");
             const platSelect = document.getElementById("idea-platform-select");
             platSelect.innerHTML = `<option value="GENERAL">General / Ecosistema OryonX</option>`;
@@ -1887,7 +1963,6 @@
                 });
             }
 
-            // Renderizar anuncios con comentarios
             const annWrap = document.getElementById("member-announcements-list");
             if (announcements.length === 0) {
                 annWrap.innerHTML = `<div class="empty-state">No hay anuncios publicados todavía.</div>`;
@@ -1917,7 +1992,6 @@
                 });
             }
 
-            // Renderizar ideas
             const ideasWrap = document.getElementById("member-ideas-list");
             ideasWrap.innerHTML = "";
             ideas.forEach(i => {
@@ -2004,7 +2078,6 @@
             loadMemberEcosystem();
         });
 
-        // Configuración de perfil (foto y sobrenombre)
         document.getElementById("profile-settings-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const nickname = document.getElementById("set-nickname").value.trim();
@@ -2097,7 +2170,6 @@
                 ideas = db.ideas;
             }
 
-            // Tabla de usuarios
             const tbody = document.getElementById("owner-users-tbody");
             tbody.innerHTML = "";
             users.forEach(u => {
@@ -2113,7 +2185,6 @@
                 `;
             });
 
-            // Notificaciones
             const pendingCount = notifs.filter(n => !n.resolved).length;
             document.getElementById("notif-badge").textContent = pendingCount ? `(${pendingCount})` : "";
             const nList = document.getElementById("owner-notifs-list");
@@ -2137,7 +2208,6 @@
                 });
             }
 
-            // Plataformas en consola Owner
             const pList = document.getElementById("owner-platforms-list");
             if (platforms.length === 0) {
                 pList.innerHTML = `<div class="empty-state">0 plataformas creadas actualmente.</div>`;
@@ -2161,7 +2231,6 @@
                 });
             }
 
-            // Anuncios en consola Owner
             const aList = document.getElementById("owner-announcements-list");
             aList.innerHTML = announcements.length === 0 ? `<div class="empty-state">Sin anuncios publicados.</div>` : "";
             announcements.forEach(a => {
@@ -2176,7 +2245,6 @@
                 `;
             });
 
-            // Ideas en consola Owner
             const iList = document.getElementById("owner-ideas-list");
             iList.innerHTML = ideas.length === 0 ? `<div class="empty-state">Aún no hay ideas enviadas.</div>` : "";
             ideas.forEach(i => {
@@ -2420,7 +2488,6 @@
                 .replace(/"/g, "&quot;");
         }
 
-        // Respaldo automático de rutas de imágenes si se abren fuera de /assets
         document.querySelectorAll("img[data-asset]").forEach(img => {
             img.addEventListener("error", function onErr() {
                 if (!this.dataset.retried) {
