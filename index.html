@@ -956,7 +956,324 @@
             font-size: 0.86rem;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
         }
+
+        /* ================= ADAPTACIÓN RESPONSIVE Y MODOS DE VISTA (CELULAR, TABLET, PC, TV) ================= */
+        .view-mode-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.35rem;
+        }
+
+        .view-mode-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.65rem 0.45rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-soft);
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .view-mode-btn:hover {
+            border-color: var(--copper);
+            color: var(--text-main);
+        }
+
+        .view-mode-btn.active {
+            background: #0e1a36;
+            color: #f6f2ec;
+            border-color: #0e1a36;
+            box-shadow: 0 6px 16px rgba(14, 26, 54, 0.22);
+        }
+
+        .view-mode-btn span.vm-icon {
+            font-size: 1.15rem;
+            line-height: 1;
+        }
+
+        /* MODO TV (4K / Smart TV / Pantallas Grandes) */
+        body.view-tv {
+            font-size: 19px;
+        }
+        body.view-tv .workspace {
+            max-width: 1720px;
+            padding: 2.5rem 3.5rem 4rem;
+        }
+        body.view-tv .vertical-dock {
+            width: 265px;
+            padding: 1.5rem 1.1rem;
+        }
+        body.view-tv .vertical-dock .dock-label {
+            opacity: 1;
+            transform: translateX(0);
+            font-size: 1.05rem;
+        }
+        body.view-tv .vertical-dock .dock-toggle {
+            display: none;
+        }
+        body.view-tv .greeting-block h1 {
+            font-size: 3rem;
+        }
+        body.view-tv .mini-card-corner {
+            width: 410px;
+        }
+        body.view-tv .widgets-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.6rem;
+        }
+        body.view-tv .clock-digital {
+            font-size: 2.4rem;
+        }
+        body.view-tv .btn,
+        body.view-tv .input-ctrl,
+        body.view-tv .select-ctrl,
+        body.view-tv .textarea-ctrl {
+            padding: 1rem 1.35rem;
+            font-size: 1.05rem;
+        }
+        body.view-tv .owner-corner-btn {
+            padding: 0.6rem 1.15rem 0.6rem 0.65rem;
+        }
+        body.view-tv .owner-corner-label {
+            font-size: 0.95rem;
+        }
+
+        /* MODO PC (Escritorio Estándar) */
+        body.view-pc .workspace {
+            max-width: 1280px;
+        }
+
+        /* MODO TABLET (Forzado) */
+        body.view-tablet .workspace {
+            padding: 1.4rem 1.4rem 2.5rem;
+            max-width: 960px;
+        }
+        body.view-tablet .workspace-header {
+            padding-right: 115px;
+            gap: 1rem;
+        }
+        body.view-tablet .mini-card-corner {
+            width: 280px;
+        }
+        body.view-tablet .two-col {
+            grid-template-columns: 1fr;
+        }
+        body.view-tablet .widgets-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        /* MODO CELULAR (Forzado) */
+        body.view-mobile .app-shell {
+            flex-direction: column;
+            padding-bottom: 78px;
+        }
+        body.view-mobile .vertical-dock {
+            position: fixed;
+            top: auto;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100% !important;
+            height: 66px;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0.35rem 0.4rem;
+            border-right: none;
+            border-top: 1px solid var(--border-soft);
+            box-shadow: 0 -8px 24px rgba(14, 26, 54, 0.1);
+            z-index: 900;
+        }
+        body.view-mobile .dock-toggle,
+        body.view-mobile .dock-spacer {
+            display: none;
+        }
+        body.view-mobile .dock-item {
+            flex-direction: column;
+            gap: 0.18rem;
+            padding: 0.35rem 0.3rem;
+            font-size: 0.64rem;
+            border-radius: 10px;
+            flex: 1;
+            justify-content: center;
+        }
+        body.view-mobile .dock-icon {
+            font-size: 1.15rem;
+        }
+        body.view-mobile .dock-label {
+            opacity: 1 !important;
+            transform: none !important;
+            font-size: 0.6rem;
+            max-width: 62px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        body.view-mobile .workspace {
+            width: 100%;
+            padding: 3.9rem 1rem 1.8rem;
+        }
+        body.view-mobile .workspace-header {
+            flex-direction: column;
+            align-items: stretch;
+            padding-right: 0;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        body.view-mobile .greeting-block h1 {
+            font-size: 1.65rem;
+        }
+        body.view-mobile .mini-card-corner {
+            width: 100%;
+            max-width: 360px;
+            margin: 0 auto;
+        }
+        body.view-mobile .widgets-grid,
+        body.view-mobile .cards-list,
+        body.view-mobile .two-col {
+            grid-template-columns: 1fr;
+        }
+        body.view-mobile .owner-corner-btn {
+            top: 10px;
+            right: 12px;
+            padding: 0.32rem 0.7rem 0.32rem 0.36rem;
+        }
+        body.view-mobile .owner-corner-btn .logo-frame {
+            width: 28px;
+            height: 28px;
+        }
+        body.view-mobile .owner-corner-label {
+            font-size: 0.7rem;
+        }
+        body.view-mobile .owner-modal {
+            padding: 1.1rem;
+            border-radius: 18px;
+            max-height: 92vh;
+        }
+        body.view-mobile .owner-modal-head {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        body.view-mobile .login-box {
+            padding: 1.75rem 1.25rem;
+            border-radius: 20px;
+        }
+
+        /* MEDIA QUERIES AUTOMÁTICAS (CUANDO ESTÁ EN MODO AUTO) */
+        @media (max-width: 1024px) {
+            body.view-auto .workspace {
+                padding: 1.4rem 1.4rem 2.5rem;
+            }
+            body.view-auto .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 680px) {
+            body.view-auto .app-shell {
+                flex-direction: column;
+                padding-bottom: 78px;
+            }
+            body.view-auto .vertical-dock {
+                position: fixed;
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100% !important;
+                height: 66px;
+                flex-direction: row;
+                justify-content: space-around;
+                align-items: center;
+                padding: 0.35rem 0.4rem;
+                border-right: none;
+                border-top: 1px solid var(--border-soft);
+                box-shadow: 0 -8px 24px rgba(14, 26, 54, 0.1);
+                z-index: 900;
+            }
+            body.view-auto .dock-toggle,
+            body.view-auto .dock-spacer {
+                display: none;
+            }
+            body.view-auto .dock-item {
+                flex-direction: column;
+                gap: 0.18rem;
+                padding: 0.35rem 0.3rem;
+                font-size: 0.64rem;
+                border-radius: 10px;
+                flex: 1;
+                justify-content: center;
+            }
+            body.view-auto .dock-icon {
+                font-size: 1.15rem;
+            }
+            body.view-auto .dock-label {
+                opacity: 1 !important;
+                transform: none !important;
+                font-size: 0.6rem;
+                max-width: 62px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            body.view-auto .workspace {
+                width: 100%;
+                padding: 3.9rem 1rem 1.8rem;
+            }
+            body.view-auto .workspace-header {
+                flex-direction: column;
+                align-items: stretch;
+                padding-right: 0;
+                gap: 1rem;
+                margin-bottom: 1.25rem;
+            }
+            body.view-auto .greeting-block h1 {
+                font-size: 1.65rem;
+            }
+            body.view-auto .mini-card-corner {
+                width: 100%;
+                max-width: 360px;
+                margin: 0 auto;
+            }
+            body.view-auto .widgets-grid,
+            body.view-auto .cards-list,
+            body.view-auto .two-col {
+                grid-template-columns: 1fr;
+            }
+            body.view-auto .owner-corner-btn {
+                top: 10px;
+                right: 12px;
+                padding: 0.32rem 0.7rem 0.32rem 0.36rem;
+            }
+            body.view-auto .owner-corner-btn .logo-frame {
+                width: 28px;
+                height: 28px;
+            }
+            body.view-auto .owner-corner-label {
+                font-size: 0.7rem;
+            }
+            body.view-auto .owner-modal {
+                padding: 1.1rem;
+                border-radius: 18px;
+                max-height: 92vh;
+            }
+            body.view-auto .owner-modal-head {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            body.view-auto .login-box {
+                padding: 1.75rem 1.25rem;
+                border-radius: 20px;
+            }
+        }
     </style>
+
 </head>
 <body>
 
@@ -1207,6 +1524,32 @@
                             </div>
                             <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                         </form>
+                        <hr style="border:none; border-top:1px solid var(--border-soft); margin:1.2rem 0;">
+                        <div>
+                            <label class="field-label">Modo de Vista / Pantalla</label>
+                            <div class="view-mode-grid" id="view-mode-selector">
+                                <button type="button" class="view-mode-btn active" data-vmode="auto">
+                                    <span class="vm-icon">✦</span>
+                                    <span>Auto</span>
+                                </button>
+                                <button type="button" class="view-mode-btn" data-vmode="mobile">
+                                    <span class="vm-icon">📱</span>
+                                    <span>Celular</span>
+                                </button>
+                                <button type="button" class="view-mode-btn" data-vmode="tablet">
+                                    <span class="vm-icon">📟</span>
+                                    <span>Tablet</span>
+                                </button>
+                                <button type="button" class="view-mode-btn" data-vmode="pc">
+                                    <span class="vm-icon">💻</span>
+                                    <span>PC</span>
+                                </button>
+                                <button type="button" class="view-mode-btn" data-vmode="tv">
+                                    <span class="vm-icon">📺</span>
+                                    <span>TV</span>
+                                </button>
+                            </div>
+                        </div>
                         <hr style="border:none; border-top:1px solid var(--border-soft); margin:1.2rem 0;">
                         <button type="button" id="btn-toggle-theme" class="btn btn-ghost w-full">Cambiar Tema Claro / Oscuro</button>
                     </div>
@@ -1660,7 +2003,32 @@
             state.ownerConfigured = Boolean(local.ownerHash);
             pill.textContent = "Sin conexión al Worker (Pulsa ⚙ API)";
             ownerLabel.textContent = "Modo local sin conexión al Worker";
-            if (localStorage.getItem("oryonx_api_permanently_connected") === "1") {
+    
+        // ================= SELECTOR DE MODO DE VISTA (AUTO / CELULAR / TABLET / PC / TV) =================
+        function applyViewMode(mode) {
+            const validModes = ["auto", "mobile", "tablet", "pc", "tv"];
+            const chosen = validModes.includes(mode) ? mode : "auto";
+            document.body.classList.remove("view-auto", "view-mobile", "view-tablet", "view-pc", "view-tv");
+            document.body.classList.add(`view-${chosen}`);
+            localStorage.setItem("oryonx_view_mode", chosen);
+
+            document.querySelectorAll("#view-mode-selector .view-mode-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.vmode === chosen);
+            });
+        }
+
+        document.querySelectorAll("#view-mode-selector .view-mode-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const chosen = btn.dataset.vmode;
+                applyViewMode(chosen);
+                const labels = { auto: "Automática", mobile: "Celular", tablet: "Tablet", pc: "PC", tv: "TV" };
+                toast(`Vista ajustada a modo ${labels[chosen] || chosen}`);
+            });
+        });
+
+        applyViewMode(localStorage.getItem("oryonx_view_mode") || "auto");
+
+        if (localStorage.getItem("oryonx_api_permanently_connected") === "1") {
                 document.body.classList.add("api-connected");
             } else {
                 document.getElementById("worker-config-drawer").classList.remove("hidden");
