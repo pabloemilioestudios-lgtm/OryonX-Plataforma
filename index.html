@@ -53,6 +53,12 @@
             overflow-x: hidden;
         }
 
+        body.api-connected .sync-row,
+        body.api-connected #worker-config-drawer,
+        body.api-connected #btn-toggle-worker-drawer {
+            display: none !important;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -1554,6 +1560,9 @@
                 if (res.ok && res.data && res.data.ok) {
                     state.cloudAvailable = true;
                     state.ownerConfigured = res.data.ownerConfigured;
+                    localStorage.setItem("oryonx_api_permanently_connected", "1");
+                    localStorage.setItem("oryonx_worker_url", currentUrl);
+                    document.body.classList.add("api-connected");
                     pill.textContent = "Conectado a Nube Global (D1)";
                     pill.classList.add("cloud-ok");
                     ownerLabel.textContent = "Conectado en tiempo real a Cloudflare D1";
@@ -1573,7 +1582,11 @@
             state.ownerConfigured = Boolean(local.ownerHash);
             pill.textContent = "Sin conexión al Worker (Pulsa ⚙ API)";
             ownerLabel.textContent = "Modo local sin conexión al Worker";
-            document.getElementById("worker-config-drawer").classList.remove("hidden");
+            if (localStorage.getItem("oryonx_api_permanently_connected") === "1") {
+                document.body.classList.add("api-connected");
+            } else {
+                document.getElementById("worker-config-drawer").classList.remove("hidden");
+            }
         }
 
         function updateOwnerCornerState(isOnline) {
@@ -2524,6 +2537,9 @@
             });
         });
 
+        if (localStorage.getItem("oryonx_api_permanently_connected") === "1") {
+            document.body.classList.add("api-connected");
+        }
         initSystemStatus();
     </script>
 </body>
