@@ -1496,7 +1496,7 @@
 
     <script>
         // URL por defecto de tu Worker (puedes sobrescribirla con ?api=https://... o desde ⚙ API)
-        const DEFAULT_API_BASE_URL = "https://oryonx-api.pabloemilioestudios-lgtm.workers.dev";
+        const DEFAULT_API_BASE_URL = "https://oryonx-api.pabloemilioestudios.workers.dev";
 
         function normalizeWorkerUrl(raw) {
             if (!raw) return "";
@@ -1517,7 +1517,11 @@
         })();
 
         function getApiBaseUrl() {
-            const saved = normalizeWorkerUrl(localStorage.getItem("oryonx_worker_url") || "");
+            let saved = normalizeWorkerUrl(localStorage.getItem("oryonx_worker_url") || "");
+            if (saved === "https://oryonx-api.pabloemilioestudios-lgtm.workers.dev") {
+                saved = DEFAULT_API_BASE_URL;
+                localStorage.setItem("oryonx_worker_url", saved);
+            }
             return saved || DEFAULT_API_BASE_URL;
         }
 
