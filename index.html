@@ -987,7 +987,7 @@
                     <input type="url" id="worker-url-input" class="input-ctrl" style="padding:0.55rem 0.75rem; font-size:0.8rem;" placeholder="https://oryonx-api.tu-cuenta.workers.dev">
                     <button type="button" id="btn-save-worker-url" class="btn btn-primary btn-sm">Conectar</button>
                 </div>
-                <small style="display:block; margin-top:0.35rem; font-size:0.72rem; color:var(--text-muted);">
+                <small id="worker-diag-msg" style="display:block; margin-top:0.4rem; font-size:0.72rem; color:var(--text-muted);">
                     Guarda la URL de tu Worker para sincronizar carnets y contraseñas entre dispositivos.
                 </small>
             </div>
@@ -1415,11 +1415,29 @@
     <div id="toast-stack" class="toast-stack"></div>
 
     <script>
-        // URL por defecto de tu Worker (también puedes actualizarla desde el botón "⚙ API" en pantalla)
+        // URL por defecto de tu Worker (puedes sobrescribirla con ?api=https://... o desde ⚙ API)
         const DEFAULT_API_BASE_URL = "https://oryonx-api.pabloemilioestudios-lgtm.workers.dev";
 
+        function normalizeWorkerUrl(raw) {
+            if (!raw) return "";
+            let clean = raw.trim().replace(/\/+$/, "");
+            if (clean && !/^https?:\/\//i.test(clean)) {
+                clean = "https://" + clean;
+            }
+            return clean;
+        }
+
+        // Permite pasar ?api=https://tu-worker.workers.dev en el enlace para enlazar cualquier dispositivo automáticamente
+        (function captureQueryParamApi() {
+            const params = new URLSearchParams(window.location.search);
+            const paramApi = normalizeWorkerUrl(params.get("api") || "");
+            if (paramApi) {
+                localStorage.setItem("oryonx_worker_url", paramApi);
+            }
+        })();
+
         function getApiBaseUrl() {
-            const saved = (localStorage.getItem("oryonx_worker_url") || "").trim().replace(/\/+$/, "");
+            const saved = normalizeWorkerUrl(localStorage.getItem("oryonx_worker_url") || "");
             return saved || DEFAULT_API_BASE_URL;
         }
 
@@ -1445,10 +1463,10 @@
 
         async function apiCall(endpoint, options = {}) {
             const baseUrl = getApiBaseUrl();
-            const headers = {
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            };
+            const headers = { ...(options.headers || {}) };
+            if (options.body && !headers["Content-Type"]) {
+                headers["Content-Type"] = "application/json";
+            }
             if (state.ownerHash) {
                 headers["X-Owner-Hash"] = state.ownerHash;
             }
@@ -1483,7 +1501,7 @@
         });
 
         document.getElementById("btn-save-worker-url").addEventListener("click", async () => {
-            const rawUrl = document.getElementById("worker-url-input").value.trim().replace(/\/+$/, "");
+            const rawUrl = normalizeWorkerUrl(document.getElementById("worker-url-input").value);
             if (!rawUrl || !rawUrl.startsWith("http")) {
                 toast("Introduce una URL válida (https://...workers.dev)");
                 return;
@@ -1495,7 +1513,7 @@
                 document.getElementById("worker-config-drawer").classList.add("hidden");
                 toast("Conectado correctamente a Cloudflare D1.");
             } else {
-                toast("No se pudo conectar a esa URL. Verifica que el Worker esté desplegado.");
+                toast("No se pudo conectar. Revisa el diagnóstico debajo del campo.");
             }
         });
 
@@ -1525,21 +1543,30 @@
         async function initSystemStatus() {
             const pill = document.getElementById("sync-status-pill");
             const ownerLabel = document.getElementById("owner-cloud-label");
+            const diagEl = document.getElementById("worker-diag-msg");
+            const currentUrl = getApiBaseUrl();
+
             pill.textContent = "Conectando a Cloudflare...";
             pill.classList.remove("cloud-ok");
 
             try {
                 const res = await apiCall("/api/system/status");
-                if (res.ok && res.data.ok) {
+                if (res.ok && res.data && res.data.ok) {
                     state.cloudAvailable = true;
                     state.ownerConfigured = res.data.ownerConfigured;
                     pill.textContent = "Conectado a Nube Global (D1)";
                     pill.classList.add("cloud-ok");
                     ownerLabel.textContent = "Conectado en tiempo real a Cloudflare D1";
+                    diagEl.textContent = `Enlazado correctamente con: ${currentUrl}`;
+                    document.getElementById("worker-config-drawer").classList.add("hidden");
                     updateOwnerCornerState(res.data.ownerOnline);
                     return;
+                } else {
+                    diagEl.textContent = `El servidor respondió HTTP ${res.status} en ${currentUrl}/api/system/status. Verifica que sea el Worker de OryonX.`;
                 }
-            } catch (_) {}
+            } catch (_) {
+                diagEl.textContent = `No hubo respuesta desde ${currentUrl}. Ejecuta "npx wrangler deploy" y pega aquí la URL exacta que te devuelva.`;
+            }
 
             state.cloudAvailable = false;
             const local = getLocalDB();
